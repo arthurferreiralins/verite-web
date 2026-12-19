@@ -257,6 +257,11 @@
   </div>
 </header>
 <main class="mt">
+  <div class="mt-banner" data-poster-only hidden role="status">
+    <span class="mt-banner-ico" aria-hidden="true">✦</span>
+    <p><strong>Pôster reconhecido.</strong> Você abriu o Cofre do Colecionador.</p>
+    <a class="mt-btn" href="#cofre">Ver o cofre</a>
+  </div>
   <section id="topo" class="page-hero h-pagehero has-ambient mt-hero">
     <div class="ambient" data-parallax="20" aria-hidden="true">
       <div class="ambient-orb orb-a" style="width:clamp(200px,55vw,320px);height:clamp(200px,55vw,320px);top:-70px;right:8%;"></div>
@@ -272,6 +277,8 @@
     <div class="hairline sweep" aria-hidden="true" style="margin-top:1.8rem;"></div>
     <p class="mt-hero-hint rv d3">Toque em cada mestre, faça os experimentos e descubra qual deles combina com você.</p>
     <a class="btn mt-hero-cta" href="#mestres-linha">Começar a viagem</a>
+    <p class="mt-hero-poster" data-public-only>Tem o pôster? <a href="#cofre">Escaneie e libere o Cofre do Colecionador</a>.</p>
+    <p class="mt-hero-poster is-on" data-poster-only hidden><span aria-hidden="true">✦</span> Edição Colecionador desbloqueada</p>
   </section>
 
   <section id="mestres-linha" class="mt-sec mt-viewer" aria-labelledby="mt-viewer-h">
@@ -605,6 +612,104 @@
     </div>
   </section>
 
+  <section id="cofre" class="mt-sec mt-vault" aria-labelledby="mt-vault-h" data-vault>
+    <div class="wrap">
+      <div class="mt-head">
+        <p class="eyebrow">Edição Colecionador</p>
+        <h2 id="mt-vault-h">O Cofre do <em>Colecionador</em></h2>
+        <p class="mt-sub-head">Tudo o que está acima é livre para todos. O cofre é o extra de quem tem o pôster.</p>
+      </div>
+
+      <div class="mt-vault-locked" data-public-only>
+        <div class="mt-lock"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="28" width="36" height="28" rx="4"/><path class="mt-shackle" d="M22 28V20a10 10 0 0 1 20 0v8"/><circle cx="32" cy="42" r="3.4"/><path d="M32 45.4V50"/></svg></div>
+        <p class="mt-lock-t">Trancado</p>
+        <ul class="mt-vault-list">
+          <li><strong>Bastidores dos quatro mestres</strong><span>Curiosidades extras de cada um, com selo de fato, lenda ou debate.</span></li>
+          <li><strong>Assinatura do Mestre</strong><span>Monte a sua “fórmula” de brincadeira e baixe um cartão com o seu nome.</span></li>
+          <li><strong>Selo de Colecionador</strong><span>Fica guardado neste aparelho, como prova de que o pôster passou por aqui.</span></li>
+        </ul>
+        <div class="mt-vault-cta">
+          <a class="btn" href="/mestres" data-escanear>Escanear pôster</a>
+          <a class="mt-btn mt-btn-ghost" href="#mestres-linha">Continuar sem o pôster</a>
+        </div>
+        <p class="mt-vault-note">Aponte a câmera para o QR code do pôster dos Mestres do Perfume. Sem o pôster, as histórias, os experimentos e o quiz seguem liberados para você.</p>
+      </div>
+
+      <div class="mt-vault-open" data-poster-only hidden>
+        <div class="mt-seal">
+          <span class="mt-seal-ico"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="28" width="36" height="28" rx="4"/><path class="mt-shackle" d="M22 28V20a10 10 0 0 1 20 0"/><circle cx="32" cy="42" r="3.4"/><path d="M32 45.4V50"/></svg></span>
+          <div>
+            <p class="mt-seal-t">Selo de Colecionador</p>
+            <p class="mt-seal-s">Cofre aberto com o pôster dos Mestres do Perfume.</p>
+          </div>
+        </div>
+
+        <h3 class="mt-vh">Bastidores</h3>
+        <div class="mt-vtabs" role="tablist" aria-label="Bastidores de cada mestre"><button type="button" role="tab" id="vt-avicena" aria-controls="vp-avicena" aria-selected="true" tabindex="0">Avicena</button><button type="button" role="tab" id="vt-guerlain" aria-controls="vp-guerlain" aria-selected="false" tabindex="-1">Guerlain</button><button type="button" role="tab" id="vt-coty" aria-controls="vp-coty" aria-selected="false" tabindex="-1">Coty</button><button type="button" role="tab" id="vt-beaux" aria-controls="vp-beaux" aria-selected="false" tabindex="-1">Beaux</button></div>
+        <div class="mt-vpanels">
+          <div class="mt-vpanel is-on" id="vp-avicena" role="tabpanel" aria-labelledby="vt-avicena">
+            <p class="mt-vname">Avicena <span>c. 980 – 1037</span></p>
+            <details class="mt-fact" open><summary><span class="mt-badge mt-b-fato">Fato</span><span class="mt-q">O cheiro como remédio</span></summary><p>Numa análise moderna dos textos de Avicena, a rosa aparece como remédio para o coração, por causa do perfume e do efeito “apertador” (adstringente). Ele cita a água de rosas e um doce de pétalas de rosa. Era a medicina da época: hoje isso não é tratamento.</p></details>
+<details class="mt-fact"><summary><span class="mt-badge mt-b-debate">Debate</span><span class="mt-q">Quem inventou o “capuz” do alambique?</span></summary><p>Alguns textos dizem que Avicena criou uma peça separada para esfriar e condensar o vapor. Os historiadores discutem essa atribuição, porque a destilação já existia antes dele.</p></details>
+<details class="mt-fact"><summary><span class="mt-badge mt-b-fato">Fato</span><span class="mt-q">Um livro que viajou séculos</span></summary><p>O Cânone da Medicina virou livro de estudo em universidades europeias por muito tempo, até o começo da era moderna. Foi assim que as ideias dele chegaram à Europa.</p></details>
+          </div>
+          <div class="mt-vpanel" id="vp-guerlain" role="tabpanel" aria-labelledby="vt-guerlain" hidden>
+            <p class="mt-vname">Aimé Guerlain <span>1834 – 1910</span></p>
+            <details class="mt-fact" open><summary><span class="mt-badge mt-b-fato">Fato</span><span class="mt-q">De pai para filho</span></summary><p>A casa foi aberta em 1828 por Pierre-François-Pascal Guerlain. Aimé virou perfumista-chefe quando o pai morreu, em 1864, e dividiu a casa com o irmão Gabriel, que cuidava da administração.</p></details>
+<details class="mt-fact"><summary><span class="mt-badge mt-b-fato">Fato</span><span class="mt-q">O perfume que não parou</span></summary><p>Jicky é lembrado como o perfume mais antigo ainda produzido sem interrupção. A fórmula de hoje não é idêntica à de 1889, em parte porque a vanilina ficou mais pura com o tempo.</p></details>
+<details class="mt-fact"><summary><span class="mt-badge mt-b-fato">Fato</span><span class="mt-q">Começou como perfume de homem</span></summary><p>No começo, Jicky foi usado quase só por homens. Depois passou a ser vendido como um perfume unissex.</p></details>
+          </div>
+          <div class="mt-vpanel" id="vp-coty" role="tabpanel" aria-labelledby="vt-coty" hidden>
+            <p class="mt-vname">François Coty <span>1874 – 1934</span></p>
+            <details class="mt-fact" open><summary><span class="mt-badge mt-b-fato">Fato</span><span class="mt-q">O primeiro sucesso, e o seguinte</span></summary><p>La Rose Jacqueminot (1904) foi o primeiro grande sucesso de Coty, uma rosa que ele formulou enquanto trabalhava nas fábricas Chiris, em Grasse. No ano seguinte veio L’Origan (1905).</p></details>
+<details class="mt-fact"><summary><span class="mt-badge mt-b-debate">Debate</span><span class="mt-q">Qual foi o primeiro frasco da Lalique?</span></summary><p>As fontes discordam: algumas dizem que a parceria com René Lalique começou com L’Origan, outras com Ambre Antique. Todas concordam que os frascos viraram parte do luxo da marca.</p></details>
+<details class="mt-fact"><summary><span class="mt-badge mt-b-fato">Fato</span><span class="mt-q">De Emeraude a Suresnes</span></summary><p>Emeraude chegou em 1921. A fábrica principal ficava em Suresnes, perto de Paris, e mais tarde ficou conhecida como “La Cité des Parfums”.</p></details>
+          </div>
+          <div class="mt-vpanel" id="vp-beaux" role="tabpanel" aria-labelledby="vt-beaux" hidden>
+            <p class="mt-vname">Ernest Beaux <span>1881 – 1961</span></p>
+            <details class="mt-fact" open><summary><span class="mt-badge mt-b-debate">Debate</span><span class="mt-q">O perfume que sumiu</span></summary><p>Em 1913, na casa Rallet, Beaux criou o Bouquet de Catherine, para os 300 anos da dinastia Romanov, em homenagem a Catarina, a Grande. A fórmula original é considerada perdida. Algumas fontes dizem 1914 e que ele foi renomeado Rallet Nº 1.</p></details>
+<details class="mt-fact"><summary><span class="mt-badge mt-b-fato">Fato</span><span class="mt-q">Mais do que o Nº 5</span></summary><p>Beaux também criou o Cuir de Russie (1924, Chanel) e o Soir de Paris, da Bourjois, lançado em 1928 segundo a maioria das fontes (algumas dizem 1929).</p></details>
+<details class="mt-fact"><summary><span class="mt-badge mt-b-debate">Debate</span><span class="mt-q">Quando o Nº 5 nasceu de verdade?</span></summary><p>O lançamento foi em 1921, mas relatos dizem que a fragrância foi sendo desenvolvida e ajustada em 1919 e 1920.</p></details>
+          </div>
+        </div>
+
+        <h3 class="mt-vh">Assinatura do Mestre</h3>
+        <p class="mt-vlead">Escolha um toque de cada mestre, escreva o seu nome e baixe o cartão. É uma brincadeira educativa: não é uma fórmula real nem um produto da Verité. O seu nome fica só no seu aparelho.</p>
+        <div class="mt-sig" data-sig>
+          <div class="mt-sig-form">
+            <label class="mt-field"><span>Seu nome</span><input type="text" maxlength="22" placeholder="Como você quer assinar?" autocomplete="off" data-sig-name></label>
+            <fieldset class="mt-sig-g"><legend>Avicena · seu destilado</legend>
+              <label><input type="radio" name="sig-av" value="Rosa" checked><span>Rosa</span></label>
+              <label><input type="radio" name="sig-av" value="Flor de laranjeira"><span>Flor de laranjeira</span></label>
+              <label><input type="radio" name="sig-av" value="Lavanda"><span>Lavanda</span></label>
+            </fieldset>
+            <fieldset class="mt-sig-g"><legend>Guerlain · seu acorde</legend>
+              <label><input type="radio" name="sig-gu" value="Vanilina" checked><span>Vanilina</span></label>
+              <label><input type="radio" name="sig-gu" value="Cumarina"><span>Cumarina</span></label>
+              <label><input type="radio" name="sig-gu" value="Vanilina + cumarina"><span>As duas</span></label>
+            </fieldset>
+            <fieldset class="mt-sig-g"><legend>Coty · seu fundo</legend>
+              <label><input type="radio" name="sig-co" value="Musgo de carvalho" checked><span>Musgo de carvalho</span></label>
+              <label><input type="radio" name="sig-co" value="Lábdano"><span>Lábdano</span></label>
+              <label><input type="radio" name="sig-co" value="Baunilha"><span>Baunilha</span></label>
+            </fieldset>
+            <div class="mt-sig-r"><label class="mt-range-l" for="sig-ald">Beaux · aldeídos: <output id="sig-ald-out" data-sig-out>35%</output></label>
+              <input class="mt-range" type="range" id="sig-ald" min="0" max="100" value="35" data-sig-ald></div>
+          </div>
+          <div class="mt-sig-prev">
+            <canvas width="1080" height="1350" data-sig-canvas role="img" aria-label="Prévia do cartão Assinatura do Mestre"></canvas>
+            <div class="mt-btns mt-sig-btns">
+              <button type="button" class="mt-btn" data-sig-dl>Baixar o cartão</button>
+              <button type="button" class="mt-btn mt-btn-ghost" data-sig-share>Compartilhar</button>
+            </div>
+            <p class="mt-share-msg" data-sig-msg aria-live="polite" hidden></p>
+          </div>
+        </div>
+        <p class="mt-vault-relock"><button type="button" class="mt-link" data-vault-relock>Trancar o cofre de novo (ver como visitante)</button></p>
+      </div>
+    </div>
+  </section>
+
   <section id="mestres-final" class="mt-sec mt-final">
     <div class="wrap">
       <div class="mt-final-box">
@@ -642,7 +747,8 @@
             <li><a href="https://en.wikipedia.org/wiki/Jicky" target="_blank" rel="noopener">Jicky (Wikipédia)</a> e <a href="https://en.wikipedia.org/wiki/Guerlain" target="_blank" rel="noopener">Guerlain (Wikipédia)</a></li>
             <li><a href="https://en.wikipedia.org/wiki/Fran%C3%A7ois_Coty" target="_blank" rel="noopener">François Coty (Wikipédia)</a> e <a href="https://www.musee-lalique.com/en/?p=14338" target="_blank" rel="noopener">Musée Lalique: frascos para Coty</a></li>
             <li><a href="https://en.wikipedia.org/wiki/Ernest_Beaux" target="_blank" rel="noopener">Ernest Beaux (Wikipédia)</a> e <a href="https://www.chm.bris.ac.uk/motm/chanel5/c5v.htm" target="_blank" rel="noopener">Universidade de Bristol: Chanel Nº 5</a></li>
-            <li><a href="https://en.wikipedia.org/wiki/Avicenna" target="_blank" rel="noopener">Avicena (Wikipédia)</a></li>
+            <li><a href="https://en.wikipedia.org/wiki/Avicenna" target="_blank" rel="noopener">Avicena (Wikipédia)</a> e <a href="https://en.wikipedia.org/wiki/The_Canon_of_Medicine" target="_blank" rel="noopener">O Cânone da Medicina (Wikipédia)</a></li>
+            <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4450009/" target="_blank" rel="noopener">Avicena e a rosa como remédio do coração (Iranian Journal of Public Health)</a></li>
           </ul>
           <p class="mt-cred-note">Marcas citadas (Guerlain, Coty, Chanel, Houbigant, Lalique) pertencem aos seus donos e aparecem aqui só como referência histórica. A Verité não tem ligação com elas.</p>
         </div>

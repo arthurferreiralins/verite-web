@@ -329,3 +329,201 @@
     });
   })();
 })();
+
+/* =======================================================================
+   EDIÇÃO COLECIONADOR — quem escaneia o pôster (?poster=1) abre o cofre
+   - Todo o resto da página é livre para qualquer pessoa.
+   - O desbloqueio fica só neste aparelho (localStorage) e não vale prêmio:
+     é um extra de conteúdo. Qualquer um que tenha o link com ?poster=1 abre.
+   ======================================================================= */
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var vault = $('[data-vault]');
+  if (!vault) return;
+  var KEY = 'verite_mestres_poster';
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var param = /[?&]poster=1(&|$)/.test(location.search);
+  var stored = false;
+  try { stored = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  if (param) { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
+  var inited = false;
+
+  function apply(on) {
+    $$('[data-poster-only]').forEach(function (n) { n.hidden = !on; });
+    $$('[data-public-only]').forEach(function (n) { n.hidden = on; });
+    document.documentElement.classList.toggle('mt-poster', on);
+    if (on && !inited) { inited = true; setup(); }
+  }
+
+  apply(param || stored);
+  if (param && !stored) vault.classList.add('is-fresh');       // primeira vez neste aparelho: cadeado abre
+
+  var relock = $('[data-vault-relock]');
+  if (relock) relock.addEventListener('click', function () {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.hash);
+    vault.classList.remove('is-fresh');
+    apply(false);
+    var t = $('#cofre'); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.pageYOffset - 80, behavior: reduce ? 'auto' : 'smooth' });
+  });
+
+  /* ---------- montagem do cofre aberto ---------- */
+  function setup() {
+    /* abas dos bastidores */
+    var vt = $('.mt-vtabs');
+    if (vt) {
+      var btns = $$('[role="tab"]', vt), panels = $$('.mt-vpanel');
+      var pick = function (i, focus) {
+        btns.forEach(function (b, n) { b.setAttribute('aria-selected', n === i ? 'true' : 'false'); b.tabIndex = n === i ? 0 : -1; });
+        panels.forEach(function (p, n) { p.hidden = n !== i; p.classList.toggle('is-on', n === i); });
+        if (focus) btns[i].focus();
+      };
+      btns.forEach(function (b, i) {
+        b.addEventListener('click', function () { pick(i); });
+        b.addEventListener('keydown', function (e) {
+          var n = -1;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (i + 1) % btns.length;
+          else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i - 1 + btns.length) % btns.length;
+          else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = btns.length - 1;
+          if (n > -1) { e.preventDefault(); pick(n, true); }
+        });
+      });
+    }
+    signature();
+  }
+
+  /* ---------- Assinatura do Mestre: cartão desenhado em canvas ---------- */
+  function signature() {
+    var box = $('[data-sig]'); if (!box) return;
+    var canvas = $('[data-sig-canvas]', box), ctx = canvas.getContext('2d');
+    var nameIn = $('[data-sig-name]', box), ald = $('[data-sig-ald]', box), out = $('[data-sig-out]', box), msgEl = $('[data-sig-msg]', box);
+    var W = canvas.width, H = canvas.height;
+    var KEYS = ['avicena', 'guerlain', 'coty', 'beaux'];
+    var SHOW = { avicena: 'Avicena', guerlain: 'Guerlain', coty: 'Coty', beaux: 'Beaux' };
+    var imgs = {}, emblem = null;
+    var BANDS = [
+      [0, 'Floral clássico'], [20, 'Floral com brilho'], [45, 'Efervescente'], [75, 'Abstrato']
+    ];
+
+    function load(src) {
+      return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; });
+    }
+    function radio(n) { var c = $('input[name="' + n + '"]:checked', box); return c ? c.value : ''; }
+    function band(v) { var b = BANDS[0]; BANDS.forEach(function (x) { if (v >= x[0]) b = x; }); return b[1]; }
+    function spaced(text, cx, y, sp) {
+      var chars = text.split(''), w = -sp, x;
+      chars.forEach(function (ch) { w += ctx.measureText(ch).width + sp; });
+      x = cx - w / 2; ctx.textAlign = 'left';
+      chars.forEach(function (ch) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; });
+    }
+    function wrap(text, maxW) {
+      var words = text.split(' '), lines = [], cur = '';
+      words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+      if (cur) lines.push(cur); return lines;
+    }
+    function arch(x, y, w, h) {
+      var r = w / 2; ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + r); ctx.arc(x + r, y + r, r, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath();
+    }
+
+    function draw() {
+      var name = (nameIn.value || '').trim() || 'Colecionador';
+      var v = +ald.value;
+      var picks = { avicena: radio('sig-av'), guerlain: radio('sig-gu'), coty: radio('sig-co'), beaux: v + '% de aldeídos' };
+      var heads = { avicena: 'Destilado', guerlain: 'Acorde', coty: 'Fundo', beaux: band(v) };
+      out.textContent = v + '%';
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0a0908'; ctx.fillRect(0, 0, W, H);
+      var g = ctx.createRadialGradient(W / 2, 560, 40, W / 2, 560, 900);
+      g.addColorStop(0, 'rgba(160,104,44,.55)'); g.addColorStop(1, 'rgba(160,104,44,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      var g2 = ctx.createRadialGradient(W / 2, 0, 20, W / 2, 0, 560);
+      g2.addColorStop(0, 'rgba(236,196,120,.28)'); g2.addColorStop(1, 'rgba(236,196,120,0)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+      // poeira dourada (sempre igual: gerador simples e fixo)
+      var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+      for (var i = 0; i < 110; i++) {
+        var px = rnd() * W, py = rnd() * H, pr = 0.8 + rnd() * 2.4;
+        ctx.fillStyle = 'rgba(240,206,140,' + (0.1 + rnd() * 0.35).toFixed(2) + ')';
+        ctx.beginPath(); ctx.arc(px, py, pr, 0, 6.2832); ctx.fill();
+      }
+      // molduras
+      ctx.strokeStyle = '#8a6a37'; ctx.lineWidth = 2; ctx.strokeRect(36, 36, W - 72, H - 72);
+      ctx.strokeStyle = 'rgba(177,138,79,.35)'; ctx.lineWidth = 1.5; ctx.strokeRect(50, 50, W - 100, H - 100);
+      [[36, 36], [W - 36, 36], [36, H - 36], [W - 36, H - 36]].forEach(function (p) {
+        ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#0a0908'; ctx.strokeStyle = '#b18a4f'; ctx.lineWidth = 2;
+        ctx.fillRect(-9, -9, 18, 18); ctx.strokeRect(-9, -9, 18, 18); ctx.restore();
+      });
+      // topo
+      if (emblem) { var eh = 92, ew = eh * emblem.width / emblem.height; ctx.drawImage(emblem, W / 2 - ew / 2, 84, ew, eh); }
+      ctx.fillStyle = '#b18a4f'; ctx.font = '400 21px Jost, sans-serif'; spaced('MESTRES DO PERFUME', W / 2, 232, 9);
+      ctx.fillStyle = '#d9bd85'; ctx.font = 'italic 500 44px "Cormorant Garamond", Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText('Aprendiz de Mestre', W / 2, 298);
+      // nome
+      var size = 112; ctx.fillStyle = '#f4ecda';
+      do { ctx.font = '600 ' + size + 'px "Cormorant Garamond", Georgia, serif'; size -= 4; } while (ctx.measureText(name).width > 860 && size > 40);
+      ctx.textAlign = 'center'; ctx.fillText(name, W / 2, 410);
+      // divisor
+      var lg = ctx.createLinearGradient(W / 2 - 220, 0, W / 2 + 220, 0);
+      lg.addColorStop(0, 'rgba(177,138,79,0)'); lg.addColorStop(.5, '#d9bd85'); lg.addColorStop(1, 'rgba(177,138,79,0)');
+      ctx.fillStyle = lg; ctx.fillRect(W / 2 - 220, 446, 440, 2);
+      ctx.save(); ctx.translate(W / 2, 447); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#d9bd85'; ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+      // quatro arcos
+      var aw = 200, ah = 300, gap = 36, x0 = (W - (4 * aw + 3 * gap)) / 2, ay = 500;
+      KEYS.forEach(function (k, n) {
+        var x = x0 + n * (aw + gap);
+        ctx.save(); arch(x - 8, ay - 8, aw + 16, ah + 8); ctx.strokeStyle = 'rgba(177,138,79,.55)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+        ctx.save(); arch(x, ay, aw, ah); ctx.clip();
+        ctx.fillStyle = '#15110d'; ctx.fillRect(x, ay, aw, ah);
+        var im = imgs[k];
+        if (im) { var sh = im.width * ah / aw, sy = Math.max(0, (im.height - sh) * 0.12); ctx.drawImage(im, 0, sy, im.width, Math.min(sh, im.height), x, ay, aw, ah); }
+        ctx.restore();
+        var gr = ctx.createLinearGradient(x, ay, x + aw, ay + ah);
+        gr.addColorStop(0, '#f3dca3'); gr.addColorStop(.5, '#a67f40'); gr.addColorStop(1, '#d9bd85');
+        ctx.save(); arch(x, ay, aw, ah); ctx.strokeStyle = gr; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
+        var cx = x + aw / 2;
+        ctx.textAlign = 'center'; ctx.fillStyle = '#f4ecda'; ctx.font = '600 30px "Cormorant Garamond", Georgia, serif'; ctx.fillText(SHOW[k], cx, ay + ah + 52);
+        ctx.fillStyle = '#b18a4f'; ctx.font = '400 17px Jost, sans-serif'; spaced(heads[k].toUpperCase(), cx, ay + ah + 88, 3);
+        ctx.fillStyle = '#e6ddc8'; ctx.font = '400 24px Jost, sans-serif';
+        wrap(picks[k], aw + 24).slice(0, 2).forEach(function (ln, j) { ctx.textAlign = 'center'; ctx.fillText(ln, cx, ay + ah + 122 + j * 30); });
+      });
+      // perfil
+      var phrase = 'Seu perfil é ' + band(v).toLowerCase() + ': ' + picks.avicena.toLowerCase() + ' destilada, acorde de ' + picks.guerlain.toLowerCase() + ' e fundo de ' + picks.coty.toLowerCase() + '.';
+      ctx.fillStyle = '#e9dfc7'; ctx.font = 'italic 500 34px "Cormorant Garamond", Georgia, serif'; ctx.textAlign = 'center';
+      wrap(phrase, 800).slice(0, 3).forEach(function (ln, j) { ctx.fillText(ln, W / 2, 1060 + j * 44); });
+      // rodapé
+      ctx.fillStyle = '#8f8772'; ctx.font = '300 19px Jost, sans-serif'; ctx.fillText('Fórmula de brincadeira. Não é um produto da Verité.', W / 2, 1238);
+      ctx.fillStyle = '#d9bd85'; ctx.font = '600 30px "Cormorant Garamond", Georgia, serif'; ctx.fillText('veriteperfumes.com.br/mestres', W / 2, 1288);
+    }
+
+    var fontsOk = document.fonts && document.fonts.load ? Promise.all([
+      document.fonts.load('600 40px "Cormorant Garamond"'), document.fonts.load('italic 500 40px "Cormorant Garamond"'),
+      document.fonts.load('400 20px Jost'), document.fonts.load('300 20px Jost')
+    ]).catch(function () {}) : Promise.resolve();
+    Promise.all([load('assets/img/verite-emblem.webp')].concat(KEYS.map(function (k) { return load('assets/img/mestres/' + k + '.webp'); }))).then(function (r) {
+      emblem = r[0]; KEYS.forEach(function (k, i) { imgs[k] = r[i + 1]; });
+      return fontsOk;
+    }).then(draw);
+    draw();
+    box.addEventListener('input', draw); box.addEventListener('change', draw);
+
+    function say(t) { msgEl.textContent = t; msgEl.hidden = false; clearTimeout(say.t); say.t = setTimeout(function () { msgEl.hidden = true; }, 4500); }
+    function slug() { return ((nameIn.value || 'colecionador').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) || 'colecionador'; }
+    function blob(cb) { draw(); canvas.toBlob(cb, 'image/png'); }
+    function save(b) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'assinatura-do-mestre-' + slug() + '.png';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    }
+    $('[data-sig-dl]', box).addEventListener('click', function () { blob(function (b) { if (b) { save(b); say('Cartão baixado! Procure na pasta de downloads.'); } }); });
+    $('[data-sig-share]', box).addEventListener('click', function () {
+      blob(function (b) {
+        if (!b) return;
+        var f = new File([b], 'assinatura-do-mestre.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) {
+          navigator.share({ files: [f], title: 'Assinatura do Mestre', text: 'Fiz a minha assinatura nos Mestres do Perfume, da Verité!' }).catch(function () {});
+        } else { save(b); say('Este aparelho não compartilha imagem direto, então baixei o cartão para você.'); }
+      });
+    });
+  }
+})();

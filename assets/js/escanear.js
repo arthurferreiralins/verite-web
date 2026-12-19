@@ -258,7 +258,10 @@
     loadAvatars();
     say('Pôster reconhecido! Abrindo os Mestres do Perfume…', 'ok');
     if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
-    var dest = u.href;
+    var d = new URL(u.href);
+    // quem escaneou o pôster dos Mestres abre a Edição Colecionador (o cofre)
+    if (/^\/(mestres|mestres-do-perfume\.html)\/?$/.test(d.pathname)) d.searchParams.set('poster', '1');
+    var dest = d.href;
     goTimer = setTimeout(function () { location.href = dest; }, reduce ? 300 : 1500);
   }
 
