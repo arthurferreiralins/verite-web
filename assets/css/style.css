@@ -545,6 +545,12 @@ nav.links a.nav-clube::before{
   box-shadow:0 0 6px rgba(217,189,133,.75);
 }
 nav.links a.nav-clube::after{display:none;}
+/* "Escanear pôster": mesmo formato de pílula do Clube, com ícone de leitura no lugar do losango */
+nav.links a.nav-escanear::before{display:none;}
+nav.links a.nav-escanear svg{flex:none; width:14px; height:14px; color:var(--gold-light);}
+@media (max-width:860px){
+  nav.links a.nav-escanear{gap:.6rem;}
+}
 nav.links a.nav-clube:hover{
   color:var(--off-white); border-color:var(--gold-light);
   background:rgba(177,138,79,.12);
