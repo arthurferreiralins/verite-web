@@ -180,8 +180,16 @@
   }
 
   /* ---------- SEO ---------- */
+  /* O titulo/descricao do painel de SEO e da pagina inicial. As paginas internas
+     (Sobre, Mestres do Perfume...) trazem titulo e descricao proprios no HTML e
+     nao devem ser sobrescritos. */
+  function isHomePage(){
+    var p = location.pathname.replace(/\/+$/, '');
+    return p === '' || p === '/index.html' || p === '/index-lab.html';
+  }
+
   function applySeo(seo){
-    if(!seo) return;
+    if(!seo || !isHomePage()) return;
     if(seo.site_title) document.title = seo.site_title;
     if(seo.meta_description){
       var meta = document.querySelector('meta[name="description"]');
