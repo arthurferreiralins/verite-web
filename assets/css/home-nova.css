@@ -6,7 +6,7 @@
    grudam abaixo do cabeçalho usando --header-h-compact, a mesma medida
    que main.js publica para o banner.
    ======================================================================= */
-:root{--hh:var(--header-h-compact,74px);--h-serif:"Cormorant Garamond","Cormorant",Georgia,"Times New Roman",serif;--h-sans:Jost,Futura,"Century Gothic","Avenir Next",system-ui,sans-serif;--h-ink:#08080a;--h-ivory:#f3eee4;--h-gold:#c9a45c;--h-gold-hi:#f1d9a0;--h-mute:#a8a093;--h-gut:clamp(16px,5vw,72px)}
+:root{--hh:var(--header-h-compact,74px);--h-serif:"Cormorant Garamond","Cormorant Garamond Fallback","Cormorant",Georgia,"Times New Roman",serif;--h-sans:Jost,"Jost Fallback",Futura,"Century Gothic","Avenir Next",system-ui,sans-serif;--h-ink:#08080a;--h-ivory:#f3eee4;--h-gold:#c9a45c;--h-gold-hi:#f1d9a0;--h-mute:#a8a093;--h-gut:clamp(16px,5vw,72px)}
 /* as seções novas não usam .section-dark: definem aqui as mesmas fichas de
    cor que style.css espera (campos do formulário, botões, textos) */
 .h-rooms,.h-values,.h-mf,#quiz.h-qz,.h-cl,.h-ac{color:var(--h-ivory);line-height:1.5;--sec-bg:#08080a;--sec-fg:#faf9f6;--sec-fg-soft:#b7b2a8;--sec-line:rgba(250,249,246,.16)}

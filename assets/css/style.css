@@ -22,14 +22,16 @@
      em fundo claro — nada de paleta nova: bordas, filetes e gradientes
      continuam usando --gold e --gold-deep exatamente como antes. */
   --gold-ink:#6f5429;
-  --font-display:'Cormorant Garamond','Iowan Old Style','Palatino Linotype','Book Antiqua',Georgia,ui-serif,serif;
-  /* Jost na frente: é a única sans que o site REALMENTE carrega (Google
-     Fonts, no <head> de cada página). Antes a pilha começava por Futura e
+  --font-display:'Cormorant Garamond','Cormorant Garamond Fallback','Iowan Old Style','Palatino Linotype','Book Antiqua',Georgia,ui-serif,serif;
+  /* Jost na frente: é a única sans que o site REALMENTE carrega (hospedada
+     em assets/fonts, declarada em assets/css/fonts.css, que cada página liga
+     no <head>; "Jost Fallback" é a reserva com métricas ajustadas, que evita
+     o texto pular quando a fonte chega). Antes a pilha começava por Futura e
      Century Gothic, que não são baixadas — no Windows e no Android o texto
      caía em outra fonte qualquer e o site mudava de cara de máquina para
      máquina. O resto da pilha fica como reserva, para o caso de a fonte
      não chegar. É a mesma --gig-sans que o banner já usava. */
-  --font-sans:Jost,'Futura','Century Gothic',Optima,Candara,'Segoe UI',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --font-sans:Jost,'Jost Fallback','Futura','Century Gothic',Optima,Candara,'Segoe UI',ui-sans-serif,system-ui,-apple-system,sans-serif;
   --ease:cubic-bezier(.2,.8,.2,1);
 
   /* spacing scale — matches values already in real use across the file
@@ -3116,8 +3118,8 @@ header.is-scrolled.busca-aberta .header-busca-toggle{color:var(--gold-light);}
   --gig-gold:#c9a45c;
   --gig-gold-hi:#f1d9a0;
   --gig-ivory:#f3eee4;
-  --gig-serif:"Cormorant Garamond","Cormorant",Georgia,"Times New Roman",serif;
-  --gig-sans:Jost,Futura,"Century Gothic","Avenir Next",system-ui,sans-serif;
+  --gig-serif:"Cormorant Garamond","Cormorant Garamond Fallback","Cormorant",Georgia,"Times New Roman",serif;
+  --gig-sans:Jost,"Jost Fallback",Futura,"Century Gothic","Avenir Next",system-ui,sans-serif;
 
   position:relative; display:block;
   height:640vh; margin:0; padding:0;
