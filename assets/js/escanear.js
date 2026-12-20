@@ -20,6 +20,8 @@
   var MASTERS = ['avicena', 'guerlain', 'coty', 'beaux'];
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  var NAMES = { avicena: 'Avicena', guerlain: 'Guerlain', coty: 'Coty', beaux: 'Beaux' };
+  var pendingMaster = '';      // botão "Ver a história secreta" de qual mestre abriu o escâner
   var root = null, els = {}, stream = null, raf = 0, lastTick = 0, detector = null;
   var jsqrPromise = null, lastFocus = null, state = 'idle', lastSeen = '', lastSeenAt = 0, goTimer = 0;
 
@@ -108,6 +110,8 @@
   /* ---------- abrir / fechar ---------- */
   function open(from) {
     build();
+    pendingMaster = (from && from.getAttribute && from.getAttribute('data-esc-master')) || '';
+    if (MASTERS.indexOf(pendingMaster) < 0) pendingMaster = '';
     lastFocus = from || document.activeElement;
     root.hidden = false;
     document.documentElement.classList.add('esc-lock');
@@ -256,11 +260,16 @@
     stopCamera();
     setState('found');
     loadAvatars();
-    say('Pôster reconhecido! Abrindo os Mestres do Perfume…', 'ok');
-    if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
     var d = new URL(u.href);
+    var ehMestres = /^\/(mestres|mestres-do-perfume\.html)\/?$/.test(d.pathname);
+    say(ehMestres && pendingMaster ? 'Pôster reconhecido! Abrindo a história secreta de ' + NAMES[pendingMaster] + '…' : 'Pôster reconhecido! Abrindo os Mestres do Perfume…', 'ok');
+    if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
     // quem escaneou o pôster dos Mestres abre a Edição Colecionador (o cofre)
-    if (/^\/(mestres|mestres-do-perfume\.html)\/?$/.test(d.pathname)) d.searchParams.set('poster', '1');
+    if (ehMestres) {
+      d.searchParams.set('poster', '1');
+      // veio do botão "Ver a história secreta" de um mestre: cai direto nos bastidores dele
+      if (pendingMaster) d.hash = 'cofre-' + pendingMaster;
+    }
     var dest = d.href;
     goTimer = setTimeout(function () { location.href = dest; }, reduce ? 300 : 1500);
   }

@@ -286,6 +286,16 @@ html:not(.js) .mt-nav, html:not(.js) .mt-rail-wrap, html:not(.js) .mt-marknote{ 
 .mt-sig-prev{ position:sticky; top:96px; }
 .mt-sig-prev canvas{ display:block; width:100%; height:auto; aspect-ratio:1080/1350; border:1px solid rgba(177,138,79,.5); border-radius:4px; background:#0a0908; box-shadow:0 18px 50px rgba(0,0,0,.6); }
 .mt-sig-btns{ margin-top:1rem; }
+/* ---------- botão "Ver a história secreta" em cada mestre ----------
+   Trancado (sem o pôster): abre a câmera do escâner. Aberto: leva aos
+   Bastidores daquele mestre no cofre. */
+.mt-cofre{ margin:1.1rem 0 .3rem; }
+.mt-cofre-btn[hidden], .mt-cofre-note[hidden]{ display:none; }
+.mt-cofre-btn{ text-decoration:none; }
+.mt-cofre-btn svg{ flex:none; }
+.mt-cofre-btn.is-locked{ border-style:dashed; color:#cdbd97; background:rgba(177,138,79,.06); }
+.mt-cofre-btn.is-locked:hover{ background:rgba(177,138,79,.14); color:var(--gold-light); }
+.mt-cofre-note{ margin:.55rem 0 0; font-size:.84rem; line-height:1.5; color:#a39b87; }
 .mt-vault-relock{ margin:2.4rem 0 0; text-align:center; }
 .mt-link{ background:none; border:0; padding:.3rem; color:#9c947f; font:inherit; font-size:.82rem; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .mt-link:hover{ color:var(--gold-light); }

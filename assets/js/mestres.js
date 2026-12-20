@@ -350,6 +350,8 @@
   try { stored = localStorage.getItem(KEY) === '1'; } catch (e) {}
   if (param) { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
   var inited = false;
+  var pickVault = null;                       // troca a aba dos Bastidores (definida em setup)
+  var VK = ['avicena', 'guerlain', 'coty', 'beaux'];
 
   function apply(on) {
     $$('[data-poster-only]').forEach(function (n) { n.hidden = !on; });
@@ -370,6 +372,29 @@
     var t = $('#cofre'); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.pageYOffset - 80, behavior: reduce ? 'auto' : 'smooth' });
   });
 
+  /* ---------- "Ver a história secreta" de cada mestre ----------
+     Aberto: o botão leva aos Bastidores daquele mestre. Trancado: o botão abre
+     a câmera (escanear.js), que, ao reconhecer o pôster, volta aqui com
+     #cofre-<mestre> e a gente cai direto na aba certa. */
+  function goVault(key) {
+    var i = VK.indexOf(key);
+    if (i < 0 || !pickVault) return;
+    pickVault(i);
+    var t = $('.mt-vtabs');
+    if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.pageYOffset - 110, behavior: reduce ? 'auto' : 'smooth' });
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-cofre-go]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+    e.preventDefault();
+    goVault(a.getAttribute('data-cofre-go'));
+  });
+  var hashM = /^#cofre-(avicena|guerlain|coty|beaux)$/.exec(location.hash || '');
+  if (hashM && (param || stored)) {
+    var irAoCofre = function () { goVault(hashM[1]); };
+    if (document.readyState === 'complete') irAoCofre(); else window.addEventListener('load', irAoCofre);
+  }
+
   /* ---------- montagem do cofre aberto ---------- */
   function setup() {
     /* abas dos bastidores */
@@ -381,6 +406,7 @@
         panels.forEach(function (p, n) { p.hidden = n !== i; p.classList.toggle('is-on', n === i); });
         if (focus) btns[i].focus();
       };
+      pickVault = pick;
       btns.forEach(function (b, i) {
         b.addEventListener('click', function () { pick(i); });
         b.addEventListener('keydown', function (e) {
