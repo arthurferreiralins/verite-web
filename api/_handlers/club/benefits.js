@@ -25,11 +25,25 @@ module.exports = async function handler(req, res) {
   const currentRank = current ? rank[current.id] : -1;
 
   if (req.method === 'GET') {
-    const { rows: benefits } = await sql`
-      SELECT b.*, t.name AS tier_name, t.min_spent AS tier_min_spent
-      FROM club_benefits b LEFT JOIN club_tiers t ON t.id = b.tier_id
-      WHERE b.active = true ORDER BY COALESCE(t.min_spent,0) ASC, COALESCE(t.min_orders,0) ASC, b.sort_order ASC
-    `;
+    // t.min_orders só existe depois da migração "5 níveis oficiais" de
+    // db/schema.sql. Igual a getActiveTiers (clubTiers.js): sem a coluna,
+    // cai para a ordenação antiga (só min_spent) em vez de derrubar a rota
+    // inteira com 500 pra qualquer cliente logado.
+    let benefits;
+    try {
+      ({ rows: benefits } = await sql`
+        SELECT b.*, t.name AS tier_name, t.min_spent AS tier_min_spent
+        FROM club_benefits b LEFT JOIN club_tiers t ON t.id = b.tier_id
+        WHERE b.active = true ORDER BY COALESCE(t.min_spent,0) ASC, COALESCE(t.min_orders,0) ASC, b.sort_order ASC
+      `);
+    } catch (e) {
+      if (!e || e.code !== '42703') throw e;
+      ({ rows: benefits } = await sql`
+        SELECT b.*, t.name AS tier_name, t.min_spent AS tier_min_spent
+        FROM club_benefits b LEFT JOIN club_tiers t ON t.id = b.tier_id
+        WHERE b.active = true ORDER BY COALESCE(t.min_spent,0) ASC, b.sort_order ASC
+      `);
+    }
     const { rows: redemptions } = await sql`SELECT benefit_id, redeemed_at FROM customer_benefit_redemptions WHERE customer_id = ${customer.id}`;
     const redeemedMap = {};
     redemptions.forEach((r) => { redeemedMap[r.benefit_id] = r.redeemed_at; });
