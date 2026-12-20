@@ -1,28 +1,48 @@
 /* Vérix — mascote visual da Verité. Escopo: .vx (nada aqui mexe no resto do site). */
 .vx{
   position:fixed; left:0; bottom:0; z-index:450;
-  width:var(--vx-w,164px); aspect-ratio:880/830;
+  width:var(--vx-w,128px); aspect-ratio:__ASPECT__;
   pointer-events:none; contain:layout;
-  transition:transform .7s cubic-bezier(.2,.8,.2,1), opacity .5s ease;
+  transition:transform .7s cubic-bezier(.2,.8,.2,1), opacity .5s ease, filter .9s ease;
   opacity:0;
 }
 .vx.vx-on{opacity:1}
 .vx.vx-enter{animation:vx-enter 1s cubic-bezier(.2,1.25,.4,1) both}
-.vx.vx-sleep{transform:translateY(15%)}
+.vx.vx-sleep{transform:translateY(7%); filter:brightness(.78)}
 .vx.vx-hide{transform:translateY(110%); opacity:0!important}
-.vx-in{width:100%; height:100%; will-change:transform}
-.vx svg{display:block; width:100%; height:100%; overflow:visible; pointer-events:none}
-/* só o desenho recebe o mouse; o espaço transparente em volta não bloqueia a página */
-.vx .headg, .vx .bodyg{pointer-events:visiblePainted}
-.vx-hop{animation:vx-hop .6s cubic-bezier(.3,1.6,.5,1)}
-@keyframes vx-hop{0%{translate:0 0}35%{translate:0 -16px}100%{translate:0 0}}
+.vx-in{position:absolute; inset:0; transform-origin:50% 100%; will-change:transform; transition:scale .25s cubic-bezier(.3,1.6,.5,1)}
+.vx.vx-happy .vx-in{scale:1.035}
+.vx-in img{position:absolute; left:0; top:0; width:100%; height:100%; display:block; max-width:none; user-select:none; -webkit-user-drag:none; pointer-events:none}
+.vx-t{position:absolute; inset:0; transform-origin:__TAILX__% __TAILY__%; animation:vx-tail 3.6s ease-in-out infinite alternate}
+.vx.vx-wag .vx-t, .vx.vx-happy .vx-t{animation:vx-wag .42s ease-in-out infinite alternate}
+.vx-b{position:absolute; inset:0; transform-origin:50% 100%; animation:vx-breathe 4.2s ease-in-out infinite}
+.vx-h{position:absolute; inset:0; transform-origin:__HEADX__% __HEADY__%}
+.vx-lid{opacity:0; transition:opacity .08s linear}
+.vx.vx-blink .vx-lid{opacity:1}
+.vx.vx-sleep .vx-lid{opacity:1; transition-duration:.7s}
+.vx-fx{position:absolute; inset:0; overflow:visible; pointer-events:none}
+.vx-st{position:absolute; width:12px; height:12px; margin:-6px 0 0 -6px; opacity:0;
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+/* só a silhueta recebe o mouse; o espaço transparente em volta não bloqueia a página */
+.vx-hit{position:absolute; inset:0; pointer-events:auto; -webkit-tap-highlight-color:transparent;
+  clip-path:polygon(__POLY__)}
+.vx-hop{animation:vx-hop .62s cubic-bezier(.3,1.4,.5,1)}
+.vx-hop2{animation:vx-hop2 .8s cubic-bezier(.3,1.4,.5,1)}
+@keyframes vx-hop{0%{translate:0 0;scale:1 1}16%{translate:0 0;scale:1.05 .93}45%{translate:0 -7%;scale:.97 1.04}78%{translate:0 0;scale:1.03 .96}100%{translate:0 0;scale:1 1}}
+@keyframes vx-hop2{0%{translate:0 0;scale:1 1}14%{translate:0 0;scale:1.07 .9}42%{translate:0 -13%;scale:.96 1.06}74%{translate:0 0;scale:1.04 .95}100%{translate:0 0;scale:1 1}}
 @keyframes vx-enter{from{transform:translateY(105%)}to{transform:translateY(0)}}
+@keyframes vx-tail{from{rotate:-4deg}to{rotate:5deg}}
+@keyframes vx-wag{from{rotate:-9deg}to{rotate:11deg}}
+@keyframes vx-breathe{from{scale:1 1}to{scale:1.006 1.014}}
 
-@media (min-width:1024px){ .vx{--vx-w:150px} }
-@media (max-width:640px){ .vx{--vx-w:104px} }
+@media (min-width:1024px){ .vx{--vx-w:148px} }
+@media (max-width:640px){ .vx{--vx-w:88px} }
+/* no toque ele só enfeita: a silhueta nunca engole o toque de um botão do site */
+@media (hover:none){ .vx-hit{pointer-events:none} }
 @media (max-height:460px){ .vx{display:none} }
 @media print{ .vx{display:none} }
 @media (prefers-reduced-motion:reduce){
-  .vx, .vx.vx-low, .vx.vx-sleep{transition:none}
-  .vx.vx-enter, .vx-hop{animation:none}
+  .vx, .vx.vx-sleep{transition:none}
+  .vx.vx-enter, .vx-hop, .vx-hop2, .vx-t, .vx-b{animation:none!important}
+  .vx-in{transition:none}
 }
