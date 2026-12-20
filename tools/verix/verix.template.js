@@ -209,21 +209,16 @@
     if (qr && win.MutationObserver) {
       new MutationObserver(function () { if (!qr.hidden) cheer(); }).observe(qr, { attributes: true, attributeFilter: ['hidden'] });
     }
-    /* no rodapé ele se abaixa para não cobrir links */
-    var foot = doc.querySelector('footer');
-    if (foot && win.IntersectionObserver) {
-      new IntersectionObserver(function (es) {
-        box.classList.toggle('vx-low', es[0].isIntersecting);
-      }, { threshold: .12 }).observe(foot);
+    /* ele sai de cena onde cobriria texto: no banner da home (título embaixo à
+       esquerda) e no rodapé (linha de direitos autorais) */
+    var away = { hero: false, foot: false };
+    function place() { box.classList.toggle('vx-hide', away.hero || away.foot); }
+    function watch(el, key, thr) {
+      if (!el || !win.IntersectionObserver) return;
+      new IntersectionObserver(function (es) { away[key] = es[0].isIntersecting; place(); }, { threshold: thr }).observe(el);
     }
-
-    /* no banner da home o título fica embaixo à esquerda: ele só entra depois do banner */
-    var hero = doc.querySelector('.hero-gigante');
-    if (hero && win.IntersectionObserver) {
-      new IntersectionObserver(function (es) {
-        box.classList.toggle('vx-hide', es[0].isIntersecting);
-      }, { threshold: .05 }).observe(hero);
-    }
+    watch(doc.querySelector('.hero-gigante'), 'hero', .05);
+    watch(doc.querySelector('footer'), 'foot', .08);
 
     /* ---------- entrada ---------- */
     measure(); paint(); apply();
