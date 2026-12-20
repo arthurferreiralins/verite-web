@@ -27,6 +27,7 @@
   const hero = $('#hero'), refl = $('#refl'), heroGlow = $('#heroGlow');
   document.querySelectorAll('[data-bottle]').forEach(i => { i.src = $('#heroImg').src; });
   const flash = $('#flash'), studio = $('#studio'), hint = $('#hint');
+  const skipEl = $('#skip');
   const copies = ['#c1', '#c2', '#c3', '#c4'].map($);
   const railBtns = [...document.querySelectorAll('#rail button')], railEl = document.getElementById('rail');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -456,6 +457,8 @@
     studio.style.opacity = studioAmt.toFixed(3); studio.style.visibility = studioAmt > .01 ? 'visible' : 'hidden';
     /* no Estúdio os capítulos somem: no celular eles ficavam por cima do link "Clube Verité" */
     if (railEl) { railEl.style.opacity = (1 - studioAmt).toFixed(3); railEl.style.visibility = studioAmt > .98 ? 'hidden' : 'visible'; }
+    /* o atalho "Ver a coleção" também some no Estúdio, que já tem os próprios CTAs */
+    if (skipEl) { skipEl.style.opacity = (1 - studioAmt).toFixed(3); skipEl.style.visibility = studioAmt > .98 ? 'hidden' : 'visible'; }
     drawFx(time, dt, p, studioAmt);
 
     setCopy(copies[0], band(p, -1, .085, .035));
@@ -472,6 +475,16 @@
   function loop(now) { if (!running) return; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; frame((now - T0) / 1000, dt); requestAnimationFrame(loop); }
   function start() { if (running || reduce) return; running = true; last = performance.now(); requestAnimationFrame(loop); }
   function stop() { running = false; }
+
+  /* "Ver a coleção": pula as cenas e para na seção #colecao com o palco dela
+     já grudado abaixo do cabeçalho compacto (mesmo desconto do rail acima). */
+  if (skipEl) skipEl.addEventListener('click', e => {
+    const alvo = document.getElementById('colecao'); if (!alvo) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+    e.preventDefault();
+    const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h-compact')) || 0;
+    scrollTo({ top: alvo.getBoundingClientRect().top + scrollY - hh, behavior: reduce ? 'auto' : 'smooth' });
+  });
 
   railBtns.forEach(b => b.addEventListener('click', () => {
     /* AJUSTE DO SITE: mesmo desconto do offset do palco, para o capítulo

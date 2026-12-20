@@ -179,6 +179,13 @@
       if(!jaCompacto) header.classList.add('is-scrolled');
       var h = Math.round(header.getBoundingClientRect().height);
       if(!jaCompacto) header.classList.remove('is-scrolled');
+      /* Consolida o estilo de volta ao normal AINDA com as transições
+         desligadas. Sem esta leitura, o navegador só recalcula o estilo depois
+         que `.medindo` sai, com as transições já ligadas, e anima o cabeçalho
+         do compacto de volta ao normal (padding .35s): ele "respirava" 13px
+         (desktop) a cada carregamento — duas vezes, uma no load — e era a
+         maior fonte de deslocamento de layout das páginas. */
+      void header.offsetHeight;
       header.classList.remove('medindo');
       if(h) document.documentElement.style.setProperty('--header-h-compact', h + 'px');
     };

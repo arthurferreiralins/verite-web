@@ -545,12 +545,6 @@ nav.links a.nav-clube::before{
   box-shadow:0 0 6px rgba(217,189,133,.75);
 }
 nav.links a.nav-clube::after{display:none;}
-/* "Escanear pôster": mesmo formato de pílula do Clube, com ícone de leitura no lugar do losango */
-nav.links a.nav-escanear::before{display:none;}
-nav.links a.nav-escanear svg{flex:none; width:14px; height:14px; color:var(--gold-light);}
-@media (max-width:860px){
-  nav.links a.nav-escanear{gap:.6rem;}
-}
 nav.links a.nav-clube:hover{
   color:var(--off-white); border-color:var(--gold-light);
   background:rgba(177,138,79,.12);
@@ -2070,10 +2064,15 @@ header.medindo, header.medindo *{transition:none !important; animation:none !imp
   transition:max-height .35s ease, opacity .25s ease;
 }
 .header-search input{transition:padding .35s ease;}
+/* a compactação estrutural só vale até 1023px; de 1024px em diante o
+   cabeçalho tem uma linha só e apenas aperta o padding (ver "Cabeçalho em
+   UMA linha" mais abaixo) */
+@media (max-width:1023px){
 header.is-scrolled .brand-mini .emblem-mini{height:22px;}
 header.is-scrolled .brand-mini .word{font-size:.92rem; letter-spacing:.2em;}
 header.is-scrolled .header-icon-label{max-height:0; opacity:0;}
 header.is-scrolled .header-icon{padding-top:.5rem; padding-bottom:.5rem;}
+}
 
 /* =======================================================================
    MODO COMPACTO DE VERDADE — a busca vira uma lupa
@@ -2086,6 +2085,7 @@ header.is-scrolled .header-icon{padding-top:.5rem; padding-bottom:.5rem;}
    Clicar na lupa devolve a barra (classe .busca-aberta, posta por
    assets/js/main.js), sem tirar o cabeçalho do modo compacto.
    ======================================================================= */
+@media (max-width:1023px){
 header.is-scrolled .header-top{padding-top:.22rem; padding-bottom:.18rem;}
 header.is-scrolled .nav-inner{padding-top:0; padding-bottom:.22rem;}
 header.is-scrolled .header-icon{padding-top:.3rem; padding-bottom:.3rem;}
@@ -2106,11 +2106,15 @@ header.is-scrolled.busca-aberta .header-search{
 }
 header.is-scrolled .header-search input{padding:.42rem 0;}
 header.is-scrolled .header-search button{width:32px; height:32px;}
+}
 
-/* o botão de lupa só existe no modo compacto */
+/* o botão de lupa só existe no modo compacto (e só até 1023px: acima disso a
+   busca nunca recolhe) */
 .header-busca-toggle{display:none;}
+@media (max-width:1023px){
 header.is-scrolled .header-busca-toggle{display:flex;}
 header.is-scrolled.busca-aberta .header-busca-toggle{color:var(--gold-light);}
+}
 @media (prefers-reduced-motion:reduce){
   .brand-mini .word, .header-icon-label, .header-search input,
   .brand-mini .emblem-mini{transition:none;}
@@ -2177,24 +2181,48 @@ header.is-scrolled.busca-aberta .header-busca-toggle{color:var(--gold-light);}
   nav.links a.nav-clube{margin-left:.4rem;}
 }
 
-/* Cabeçalho alinhado à grade da página (desktop)
+/* Cabeçalho alinhado à grade da página (861–1023px, duas linhas)
    -----------------------------------------------------------------------
-   Os ícones (conta/favoritos/carrinho) e as pílulas Clube/Escanear ficavam
-   empilhados à esquerda: a busca para de crescer em 540px e nada empurrava
-   o resto para a borda direita, então o cabeçalho terminava ~108px antes do
-   rodapé e do conteúdo (x=1140 contra x=1248 em 1440px) e, rolando, os
-   ícones colavam na logo deixando metade da barra vazia.
-   Agora: logo à esquerda, busca centrada no vão, ícones na borda direita;
-   na linha de baixo, Início/Perfumes à esquerda e as duas pílulas à direita.
-   No modo compacto a busca recolhe (margin:0 em header.is-scrolled) e os
-   ícones continuam presos à direita pelo margin-left:auto. */
-@media (min-width:861px){
+   Os ícones (conta/favoritos/carrinho) ficavam empilhados à esquerda: a
+   busca para de crescer em 540px e nada empurrava o resto para a borda
+   direita, então o cabeçalho terminava antes do rodapé e do conteúdo.
+   Aqui: logo à esquerda, busca centrada no vão, ícones na borda direita. */
+@media (min-width:861px) and (max-width:1023px){
   .header-search{margin-inline:auto;}
   .header-actions{margin-left:auto;}
-  nav.links{flex:1 1 auto;}
 }
+
+/* Cabeçalho em UMA linha (a partir de 1024px)
+   -----------------------------------------------------------------------
+   Eram duas linhas (logo + busca + ícones em cima, menu embaixo): 159px, um
+   sexto de uma tela de 900px, e a cada rolagem a busca recolhia, os ícones
+   perdiam o rótulo e o menu se mexia — o cabeçalho respondia por quase todo
+   o deslocamento de layout medido nas páginas.
+   Agora: logo | menu | (vão) | busca | ícones numa faixa só, ~75px, e a
+   rolagem só aperta o padding vertical: nada muda de lugar na horizontal.
+   Sem mexer no HTML: .header-top e .nav-inner viram `display:contents` e
+   seus filhos (logo, busca, ícones, menu) passam a ser itens do próprio
+   <header>, reordenados com `order`. O padding lateral reproduz a grade do
+   .wrap (1120px de largura máxima, 2rem de respiro). Os rótulos dos ícones
+   (Conta/Favoritos/Carrinho) saem — o aria-label e o ícone seguem lá — para
+   a busca ter espaço. */
 @media (min-width:1024px){
-  nav.links a.nav-clube:not(.nav-escanear){margin-left:auto;}
+  header{
+    display:flex; align-items:center; gap:clamp(1.2rem, 2vw, 2rem);
+    padding:.9rem max(2rem, calc((100% - 1120px) / 2 + 2rem));
+  }
+  header.is-scrolled{padding-top:.5rem; padding-bottom:.5rem;}
+  header > .header-top, header > .nav-inner{display:contents;}
+  .brand-mini{order:1; flex:none;}
+  /* baseline: "Início" (um <a>) e "Perfumes" (um botão com seta) têm alturas
+     diferentes; centralizar os dois deixava o texto de "Início" ~6px mais alto */
+  nav.links{order:2; flex:0 1 auto; align-items:baseline; margin-left:clamp(.2rem, 1.2vw, 1.4rem);}
+  .header-search{order:3; flex:1 1 200px; max-width:420px; margin:0 0 0 auto;}
+  .header-actions{order:4; margin-left:0;}
+  .header-icon-label{display:none;}
+  /* o painel do menu ancora na base do link; com o link no meio da faixa,
+     precisa descer até a base do cabeçalho */
+  .mega-panel{top:calc(100% + 1.55rem);}
 }
 
 /* =======================================================================
@@ -3164,17 +3192,35 @@ header.is-scrolled.busca-aberta .header-busca-toggle{color:var(--gold-light);}
   font-size:clamp(20px,2.2vw,30px); color:var(--gig-ivory); text-shadow:0 2px 20px rgba(0,0,0,.8);
 }
 
+/* "Role para revelar" caía sobre o dourado do frasco sem contraste (e, no
+   celular, em cima do rótulo "VÉRITÉ"): vira uma pílula escura, sem o fio que
+   descia sobre o vidro */
 #inicio .gig-hint{
   position:absolute; z-index:7; left:50%; bottom:22px; transform:translateX(-50%);
-  display:flex; flex-direction:column; align-items:center; gap:10px;
+  display:flex; align-items:center; white-space:nowrap; padding:9px 18px;
   font-family:var(--gig-sans); font-size:10.5px; letter-spacing:.3em; text-transform:uppercase;
-  color:#d8d1c4; text-shadow:0 1px 10px rgba(0,0,0,.9);
+  color:#e6dfd2; text-shadow:0 1px 10px rgba(0,0,0,.9);
+  background:rgba(7,8,11,.72); border:1px solid rgba(201,164,92,.35); border-radius:999px;
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
 }
-#inicio .gig-hint i{
-  display:block; width:1px; height:38px; background:linear-gradient(var(--gig-gold),transparent);
-  transform-origin:top; animation:gig-drip 2.2s ease-in-out infinite;
-}
+#inicio .gig-hint i{ display:none; }
 @keyframes gig-drip{ 0%{transform:scaleY(0);opacity:0} 30%{opacity:1} 100%{transform:scaleY(1);opacity:0} }
+
+/* Atalho "Ver a coleção": o banner leva ~6 telas de rolagem até o primeiro
+   produto e a primeira tela não tinha nenhum botão. Fica no canto superior
+   esquerdo (a área livre em todas as cenas, o texto das cenas mora embaixo),
+   alinhado ao início do texto, e some no Estúdio, que já tem os CTAs. */
+#inicio .gig-skip{
+  position:absolute; z-index:10; left:clamp(16px,7vw,110px); top:22px;
+  display:inline-flex; align-items:center; gap:10px; padding:11px 18px;
+  font-family:var(--gig-sans); font-size:12px; font-weight:500; letter-spacing:.26em; text-transform:uppercase;
+  color:var(--gig-gold-hi); text-decoration:none;
+  background:rgba(7,8,11,.55); border:1px solid rgba(201,164,92,.5); border-radius:999px;
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  transition:background .3s, color .3s, border-color .3s;
+}
+#inicio .gig-skip:hover{ background:var(--gig-gold); color:#0b0906; border-color:var(--gig-gold); }
+#inicio .gig-skip:focus-visible{ outline:1px solid var(--gig-gold-hi); outline-offset:4px; }
 
 /* capítulos */
 #inicio .gig-rail{
@@ -3250,7 +3296,12 @@ header.is-scrolled.busca-aberta .header-busca-toggle{color:var(--gold-light);}
   #inicio #c1{ top:92px; bottom:auto; }
   #inicio .gig-rail{ top:auto; bottom:18px; right:50%; transform:translateX(50%); flex-direction:row; gap:14px; }
   #inicio .gig-rail button span{ display:none; }
-  #inicio .gig-hint{ bottom:62px; }
+  /* no celular o aviso ficava em cima do rótulo "VÉRITÉ" do frasco, e rolar
+     já é o gesto natural: o atalho "Ver a coleção" e os capítulos bastam */
+  #inicio .gig-hint{ display:none; }
+  /* no celular o texto da cena 1 fica no topo, então o atalho vai para a
+     direita, na faixa livre acima dele */
+  #inicio .gig-skip{ left:auto; right:16px; top:14px; padding:9px 14px; }
 }
 
 /* prefers-reduced-motion: o JS marca html.static e o filme vira uma imagem
@@ -3259,6 +3310,7 @@ html.static #inicio.hero-gigante{ height:auto; }
 html.static #inicio .gig-stage{ position:relative; height:100svh; }
 html.static #inicio .gig-studio{ opacity:1; visibility:visible; }
 html.static #inicio .gig-hint,
+html.static #inicio .gig-skip,
 html.static #inicio .gig-rail,
 html.static #inicio .gig-copy{ display:none; }
 
