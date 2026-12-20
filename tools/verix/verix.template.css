@@ -1,0 +1,29 @@
+/* Vérix — mascote visual da Verité. Escopo: .vx (nada aqui mexe no resto do site). */
+.vx{
+  position:fixed; left:0; bottom:0; z-index:450;
+  width:var(--vx-w,164px); aspect-ratio:880/830;
+  pointer-events:none; contain:layout;
+  transition:transform .7s cubic-bezier(.2,.8,.2,1), opacity .5s ease;
+  opacity:0;
+}
+.vx.vx-on{opacity:1}
+.vx.vx-enter{animation:vx-enter 1s cubic-bezier(.2,1.25,.4,1) both}
+.vx.vx-low{transform:translateY(34%)}
+.vx.vx-sleep{transform:translateY(15%)}
+.vx.vx-hide{transform:translateY(110%); opacity:0!important}
+.vx-in{width:100%; height:100%; will-change:transform}
+.vx svg{display:block; width:100%; height:100%; overflow:visible; pointer-events:none}
+/* só o desenho recebe o mouse; o espaço transparente em volta não bloqueia a página */
+.vx .headg, .vx .bodyg{pointer-events:visiblePainted}
+.vx-hop{animation:vx-hop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes vx-hop{0%{translate:0 0}35%{translate:0 -16px}100%{translate:0 0}}
+@keyframes vx-enter{from{transform:translateY(105%)}to{transform:translateY(0)}}
+
+@media (min-width:1024px){ .vx{--vx-w:176px} }
+@media (max-width:640px){ .vx{--vx-w:112px} }
+@media (max-height:460px){ .vx{display:none} }
+@media print{ .vx{display:none} }
+@media (prefers-reduced-motion:reduce){
+  .vx, .vx.vx-low, .vx.vx-sleep{transition:none}
+  .vx.vx-enter, .vx-hop{animation:none}
+}
