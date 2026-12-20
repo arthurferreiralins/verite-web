@@ -2177,6 +2177,26 @@ header.is-scrolled.busca-aberta .header-busca-toggle{color:var(--gold-light);}
   nav.links a.nav-clube{margin-left:.4rem;}
 }
 
+/* Cabeçalho alinhado à grade da página (desktop)
+   -----------------------------------------------------------------------
+   Os ícones (conta/favoritos/carrinho) e as pílulas Clube/Escanear ficavam
+   empilhados à esquerda: a busca para de crescer em 540px e nada empurrava
+   o resto para a borda direita, então o cabeçalho terminava ~108px antes do
+   rodapé e do conteúdo (x=1140 contra x=1248 em 1440px) e, rolando, os
+   ícones colavam na logo deixando metade da barra vazia.
+   Agora: logo à esquerda, busca centrada no vão, ícones na borda direita;
+   na linha de baixo, Início/Perfumes à esquerda e as duas pílulas à direita.
+   No modo compacto a busca recolhe (margin:0 em header.is-scrolled) e os
+   ícones continuam presos à direita pelo margin-left:auto. */
+@media (min-width:861px){
+  .header-search{margin-inline:auto;}
+  .header-actions{margin-left:auto;}
+  nav.links{flex:1 1 auto;}
+}
+@media (min-width:1024px){
+  nav.links a.nav-clube:not(.nav-escanear){margin-left:auto;}
+}
+
 /* =======================================================================
    Cards de categoria (home "Encontre sua fragrância" / "Presenteie")
    ======================================================================= */
