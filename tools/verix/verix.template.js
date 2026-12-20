@@ -6,8 +6,10 @@
    empilhadas, para a cabeça acompanhar o cursor e o rabo balançar sem redesenhar nada.
    O que ele faz: fica no canto inferior esquerdo, acompanha o cursor, reage à rolagem,
    ao mouse em cima dele, a cliques e a ações do site (favoritos, carrinho, formulários,
-   quiz), pisca e cochila se a pessoa parar. Não fala, não tem menu e não promete nada:
-   é decorativo (aria-hidden, sem foco de teclado). */
+   quiz), pisca e cochila se a pessoa parar. Enquanto a pessoa rola a página ele solta,
+   de vez em quando, um balão curto comentando a seção (poucos por página, sem repetir
+   na mesma visita, nenhum em carrinho/termos/trocas). Sem menu, sem links e sem prometer
+   compra: é decorativo (aria-hidden, sem foco de teclado, o balão não recebe toque). */
 (function () {
   'use strict';
   if (window.__verix) return;
@@ -31,6 +33,75 @@
     if (cls) n.className = cls;
     if (parent) parent.appendChild(n);
     return n;
+  }
+
+  /* ---------- o que ele comenta ----------
+     Frases curtas, no tom da marca, que só dizem o que o site já mostra. O catálogo ainda
+     está "em breve": nada de preço, prazo, desconto ou convite para comprar. */
+  function norm(s) {                  /* minúsculas e sem acento, para casar com os títulos */
+    s = String(s || '').toLowerCase();
+    if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+  var GENERIC = [
+    'Oi! Eu sou o Vérix. Pode rolar, que eu acompanho você. ✦',
+    'A verdade está na sua essência.',
+    'Gostou de algum? O ♥ guarda nos favoritos.',
+    'Perfume bom a gente sente antes de entender.',
+    'Já viu o Clube Verité, lá no menu?'
+  ];
+  var CUES = {
+    home: [
+      [/quatro formas de presenca/, 'Quatro frascos, quatro personalidades. Qual combina com você?'],
+      [/qual estilo fala a sua lingua/, 'Um quiz rapidinho para achar a sua Verité. Bora?'],
+      [/^clube verite/, 'Já pensou em entrar para o Clube Verité? ✦'],
+      [/seja um dos primeiros/, 'Quer ser dos primeiros a conhecer? Deixe seu e-mail aqui. ✦'],
+      [/novas essencias/, 'Tem essência nova chegando. Fica de olho!'],
+      [/presenteie com verite/, 'Presente bom é o que fica na memória. ✦']
+    ],
+    produtos: [
+      [/primeira colecao/, 'A primeira coleção está chegando. Eu também estou ansioso! ✦']
+    ],
+    perfume: [
+      [/os outros/, 'Quer conhecer os outros? Vale a olhada.']
+    ],
+    sobre: [
+      [/nossa essencia/, 'Aqui está o que move a Verité.'],
+      [/perguntas frequentes/, 'Ficou com dúvida? Muita gente começa por aqui.'],
+      [/^contato/, 'Quer falar com a gente? É só chamar no WhatsApp.']
+    ],
+    mestres: [
+      [/escolha um/, 'Escolha um mestre e faça os experimentos.'],
+      [/qual mestre/, 'Qual deles combina com você? Eu já tenho um palpite. ✦'],
+      [/cofre/, 'Tem o pôster? Escaneie e libere o Cofre do Colecionador.'],
+      [/inspirados por quem ousou/, 'Quem ousou primeiro abriu o caminho.']
+    ],
+    guia: [
+      [/seis jeitos de sentir/, 'Perfume também se aprende. Vem comigo.'],
+      [/eau de parfum ou eau de toilette/, 'Essa dúvida é clássica! A resposta está logo abaixo.'],
+      [/muda na sua pele/, 'O mesmo perfume cheira diferente em cada pele. Curioso, né?'],
+      [/cinco passos/, 'Cinco passos simples. Dá para fazer com calma.'],
+      [/durar mais/, 'Anota aí: as dicas desta parte fazem o perfume durar mais.'],
+      [/proteja a sua fragrancia/, 'Cuidar do frasco é cuidar do perfume.'],
+      [/pronto para encontrar/, 'Pronto? Agora é só encontrar a sua. ✦']
+    ]
+  };
+  /* páginas onde ele fala; nas demais (carrinho, favoritos, termos, trocas, 404...) fica quieto */
+  function pageKey() {
+    var p = (win.location.pathname || '/').replace(/index\.html$/, '').replace(/\.html$/, '').replace(/\/+$/, '');
+    if (p === '' || p === '/') return 'home';
+    if (/\/produtos$/.test(p)) return 'produtos';
+    if (/\/perfume-[a-z-]+$/.test(p)) return 'perfume';
+    if (/\/sobre$/.test(p)) return 'sobre';
+    if (/\/mestres-do-perfume$/.test(p)) return 'mestres';
+    if (/\/guia-de-fragrancias$/.test(p)) return 'guia';
+    return '';
+  }
+  function said(list) {
+    try {
+      if (list) win.sessionStorage.setItem('verite-vx-said', JSON.stringify(list));
+      return JSON.parse(win.sessionStorage.getItem('verite-vx-said') || '[]');
+    } catch (e) { return []; }
   }
 
   function start() {
@@ -122,6 +193,69 @@
         }
       }
 
+
+      /* ---------- balão de fala ---------- */
+      var bub = el('div', 'vx-bub', box);
+      var PAGE = pageKey(), spoken = said(), shown = 0, bubT = 0, gate = 0, acc = 0, retryT = 0, loose = 0, cueEls = [];
+      function hideBub() { clearTimeout(bubT); bub.classList.remove('on'); }
+      function talk(id, text) {
+        if (!PAGE || asleep || doc.hidden || shown >= 5 || Date.now() < gate) return false;
+        if (box.classList.contains('vx-hide') || spoken.indexOf(id) >= 0 || spoken.length >= 14) return false;
+        spoken.push(id);
+        if (id.indexOf(':') > 0 && spoken.indexOf('g0') < 0) spoken.push('g0');   /* já falou da seção: a saudação não cabe mais */
+        said(spoken); shown++;
+        bub.textContent = text;
+        bub.classList.add('on');
+        nod(); blink(1);
+        var ms = 4300 + text.length * 45;
+        clearTimeout(bubT); bubT = setTimeout(hideBub, ms);
+        gate = Date.now() + ms + 5500;                 /* pausa entre um balão e outro */
+        return true;
+      }
+      function talkGeneric() {                         /* frase solta: no máximo 2 por página, para sobrar vez aos comentários de seção */
+        if (loose >= 2) return false;
+        for (var k = 0; k < cueEls.length; k++) {      /* tem um título comentável logo à frente? então espera por ele */
+          if (spoken.indexOf(cueEls[k].id) >= 0) continue;
+          var r = cueEls[k].h.getBoundingClientRect();
+          if (r.height > 0 && r.bottom > -200 && r.top < win.innerHeight * 1.6) return false;
+        }
+        for (var i = 0; i < GENERIC.length; i++) {
+          if (spoken.indexOf('g' + i) < 0) { var ok = talk('g' + i, GENERIC[i]); if (ok) loose++; return ok; }
+        }
+        return false;
+      }
+      function watchCues() {                           /* comenta a seção quando o título dela chega ao meio da tela */
+        var cues = CUES[PAGE];
+        if (!cues || !win.IntersectionObserver) return;
+        var io, pend = null;
+        function inView(h) { var r = h.getBoundingClientRect(); return r.bottom > 0 && r.top < win.innerHeight * .7; }
+        function retry(n) {                            /* barrado pela pausa ou por ele estar fora de cena: tenta de novo */
+          clearTimeout(retryT);
+          if (!pend || n > 14) return;
+          retryT = setTimeout(function () {
+            if (!pend) return;
+            if (!inView(pend.h)) { pend = null; return; }
+            if (talk(pend.id, pend.text)) { io.unobserve(pend.h); pend = null; } else retry(n + 1);
+          }, Math.max(gate - Date.now(), 0) + 700);
+        }
+        io = new IntersectionObserver(function (es) {
+          es.forEach(function (e) {
+            var c = e.target.__vxcue;
+            if (!e.isIntersecting || !c) return;
+            var id = PAGE + ':' + c[0];
+            if (spoken.indexOf(id) >= 0) { io.unobserve(e.target); return; }
+            if (talk(id, c[1])) { io.unobserve(e.target); pend = null; return; }
+            pend = { h: e.target, id: id, text: c[1] }; retry(0);
+          });
+        }, { rootMargin: '-15% 0px -45% 0px', threshold: 0 });
+        [].slice.call(doc.querySelectorAll('h1,h2,h3')).forEach(function (h) {
+          var tx = norm(h.textContent);
+          for (var i = 0; i < cues.length; i++) {
+            if (cues[i][0].test(tx)) { h.__vxcue = [String(cues[i][0]), cues[i][1]]; cueEls.push({ h: h, id: PAGE + ':' + String(cues[i][0]) }); io.observe(h); break; }
+          }
+        });
+      }
+
       /* ---------- olhar, cabeça e inclinação ---------- */
       var tx = 0, ty = 0, cx = 0, cy = 0, dr = 0, sb = 0, sbT = 0, raf = 0, relaxT = 0;
       var hx = 0, hy = 0;              /* centro do rosto na tela */
@@ -152,7 +286,7 @@
 
       /* ---------- cochilo ---------- */
       var last = Date.now(), idleI = 0;
-      function sleep() { asleep = true; box.classList.remove('vx-blink', 'vx-wag'); box.classList.add('vx-sleep'); if (!reduce) { relax(); kick(); } }
+      function sleep() { asleep = true; hideBub(); box.classList.remove('vx-blink', 'vx-wag'); box.classList.add('vx-sleep'); if (!reduce) { relax(); kick(); } }
       function wake() { asleep = false; box.classList.remove('vx-sleep'); kick(); hop(); nod(); }
       function bump() { last = Date.now(); if (asleep) wake(); }
       function idleStart() {
@@ -179,7 +313,10 @@
         bump();
         var y = win.pageYOffset || 0, dy = y - lastY;
         lastY = y;
-        if (reduce || !dy) return;
+        if (!dy) return;
+        if (!box.classList.contains('vx-hide')) acc += Math.abs(dy);
+        if (acc > 1600 && y > 350 && talkGeneric()) acc = 0;
+        if (reduce) return;
         sb = clamp(dy / 30, -1, 1) * .9;           /* rolando para baixo, olha para baixo */
         clearTimeout(sbT); sbT = setTimeout(function () { sb = 0; kick(); }, 380);
         kick();
@@ -225,7 +362,7 @@
       /* ele sai de cena onde cobriria texto: no banner da home (título embaixo à
          esquerda) e no rodapé (linha de direitos autorais) */
       var away = { hero: false, foot: false };
-      function sync() { box.classList.toggle('vx-hide', away.hero || away.foot); }
+      function sync() { var h = away.hero || away.foot; box.classList.toggle('vx-hide', h); if (h) hideBub(); }
       function watch(node, key, thr) {
         if (!node || !win.IntersectionObserver) return;
         new IntersectionObserver(function (es) { away[key] = es[0].isIntersecting; sync(); }, { threshold: thr }).observe(node);
@@ -244,6 +381,7 @@
         /* nas páginas seguintes ele já está lá, sem repetir a entrada */
         win.requestAnimationFrame(function () { box.classList.add('vx-on'); });
       }
+      watchCues();
       if (!reduce) blinkLoop();
       idleStart();
       doc.addEventListener('visibilitychange', function () { if (!doc.hidden) bump(); });

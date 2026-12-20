@@ -26,6 +26,17 @@
 /* só a silhueta recebe o mouse; o espaço transparente em volta não bloqueia a página */
 .vx-hit{position:absolute; inset:0; pointer-events:auto; -webkit-tap-highlight-color:transparent;
   clip-path:polygon(__POLY__)}
+/* balão de fala: texto curto, sem link, não recebe toque */
+.vx-bub{position:absolute; left:58%; bottom:63%; width:max-content; max-width:min(212px,calc(100vw - 130px));
+  padding:9px 13px 10px; border-radius:14px 14px 14px 4px; pointer-events:none;
+  background:#101012; color:#f1e3bf; border:1px solid rgba(217,189,133,.6);
+  box-shadow:0 10px 26px rgba(0,0,0,.45);
+  font:500 13px/1.38 var(--font-sans,Jost,system-ui,sans-serif); letter-spacing:.01em;
+  opacity:0; transform:translateY(6px) scale(.9); transform-origin:0 100%;
+  transition:opacity .22s ease, transform .38s cubic-bezier(.2,1.4,.4,1)}
+.vx-bub::after{content:''; position:absolute; left:-6px; bottom:9px; width:10px; height:10px; background:#101012;
+  border-left:1px solid rgba(217,189,133,.6); border-bottom:1px solid rgba(217,189,133,.6); transform:rotate(45deg)}
+.vx-bub.on{opacity:1; transform:none}
 .vx-hop{animation:vx-hop .62s cubic-bezier(.3,1.4,.5,1)}
 .vx-hop2{animation:vx-hop2 .8s cubic-bezier(.3,1.4,.5,1)}
 @keyframes vx-hop{0%{translate:0 0;scale:1 1}16%{translate:0 0;scale:1.05 .93}45%{translate:0 -7%;scale:.97 1.04}78%{translate:0 0;scale:1.03 .96}100%{translate:0 0;scale:1 1}}
@@ -36,7 +47,7 @@
 @keyframes vx-breathe{from{scale:1 1}to{scale:1.006 1.014}}
 
 @media (min-width:1024px){ .vx{--vx-w:148px} }
-@media (max-width:640px){ .vx{--vx-w:88px} }
+@media (max-width:640px){ .vx{--vx-w:88px} .vx-bub{font-size:12px; padding:8px 11px 9px; left:52%} }
 /* no toque ele só enfeita: a silhueta nunca engole o toque de um botão do site */
 @media (hover:none){ .vx-hit{pointer-events:none} }
 @media (max-height:460px){ .vx{display:none} }
@@ -45,4 +56,5 @@
   .vx, .vx.vx-sleep{transition:none}
   .vx.vx-enter, .vx-hop, .vx-hop2, .vx-t, .vx-b{animation:none!important}
   .vx-in{transition:none}
+  .vx-bub{transition:none; transform:none}
 }
