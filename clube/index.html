@@ -41,10 +41,18 @@
       <!-- passo 0: escolha de entrada -->
       <div id="gate-step-choice" class="gate-step">
         <p class="club-eyebrow">Clube Verité</p>
-        <h1 class="club-title">Escolha como deseja entrar.</h1>
+        <h1 class="club-title">Como você quer entrar?</h1>
+        <!-- Ordem pela chance de cada caminho hoje: quem chega ao Clube quase
+             sempre é novo e ainda não tem cartão. Os ids e o comportamento
+             (clube/assets/js/club.js) não mudaram, só a ordem e os rótulos. -->
         <div class="gate-choice-list">
+          <button type="button" class="gate-choice-btn" id="choice-basic-btn">
+            <span class="gate-choice-title">Criar minha conta</span>
+            <span class="gate-choice-sub">Sem precisar de código. Você começa como Iniciante.</span>
+            <span class="gate-choice-cta">CRIAR CONTA</span>
+          </button>
           <button type="button" class="gate-choice-btn" id="choice-login-btn">
-            <span class="gate-choice-title">Já sou membro</span>
+            <span class="gate-choice-title">Já tenho conta</span>
             <span class="gate-choice-sub">Entre com seu e-mail e senha.</span>
             <span class="gate-choice-cta">ENTRAR</span>
           </button>
@@ -52,11 +60,6 @@
             <span class="gate-choice-title">Tenho um código Verité</span>
             <span class="gate-choice-sub">Recebeu um cartão Verité? Ative seu código para se tornar Membro Verité.</span>
             <span class="gate-choice-cta">ATIVAR CÓDIGO</span>
-          </button>
-          <button type="button" class="gate-choice-btn" id="choice-basic-btn">
-            <span class="gate-choice-title">Ainda não tenho código</span>
-            <span class="gate-choice-sub">Crie sua conta e comece como Iniciante.</span>
-            <span class="gate-choice-cta">CRIAR CONTA</span>
           </button>
         </div>
       </div>
@@ -77,7 +80,7 @@
           </button>
         </form>
         <p id="code-message" class="club-message" role="alert" aria-live="polite" hidden></p>
-        <button type="button" id="show-login-btn" class="club-link-btn">Já sou membro. Entrar.</button>
+        <button type="button" id="show-login-btn" class="club-link-btn">Já tenho conta. Entrar.</button>
         <button type="button" id="code-back-btn" class="club-link-btn">← Voltar</button>
       </div>
 
