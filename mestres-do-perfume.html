@@ -286,15 +286,18 @@
         <p class="eyebrow">Mil anos em quatro viradas</p>
         <h2 id="mt-viewer-h">Escolha um <em>mestre</em></h2>
       </div>
+<!-- O tablist é um elemento próprio que "possui" as 4 abas (aria-owns): assim a trilha
+           visual pode ter os marcos de 1709/1828 no meio sem violar o ARIA (tablist só aceita abas). -->
+      <div class="sr-only" role="tablist" aria-label="Mestres do perfume, em ordem cronológica" aria-owns="t-avicena t-guerlain t-coty t-beaux"></div>
       <div class="mt-rail-wrap">
-        <div class="mt-rail" role="tablist" aria-label="Mestres do perfume, em ordem cronológica" data-rail>
+        <div class="mt-rail" data-rail>
           <span class="mt-rail-line" aria-hidden="true"><span class="mt-rail-fill"></span></span>
       <button type="button" class="mt-tab" role="tab" id="t-avicena" aria-controls="p-avicena" aria-selected="true" tabindex="0" data-key="avicena">
         <span class="mt-thumb"><img src="assets/img/mestres/avicena.webp" alt="" width="552" height="860" decoding="async"/></span>
         <span class="mt-tab-era">Séc. XI</span><span class="mt-tab-name">Avicena</span>
       </button>
-      <span class="mt-mark" tabindex="0" role="note" aria-label="1709: Em Colônia, na Alemanha, a casa Farina cria a Eau de Cologne, o perfume fresco que virou moda na Europa."><span class="mt-dot"></span><span class="mt-mark-y">1709</span><span class="mt-tip" role="tooltip">Em Colônia, na Alemanha, a casa Farina cria a <strong>Eau de Cologne</strong>, o perfume fresco que virou moda na Europa.</span></span>
-      <span class="mt-mark" tabindex="0" role="note" aria-label="1828: Pierre-François-Pascal Guerlain abre a casa de perfumaria Guerlain na rue de Rivoli, em Paris."><span class="mt-dot"></span><span class="mt-mark-y">1828</span><span class="mt-tip" role="tooltip">Pierre-François-Pascal Guerlain abre a <strong>casa Guerlain</strong> na rue de Rivoli, em Paris.</span></span>
+      <span class="mt-mark" tabindex="0" aria-describedby="mt-tip-1709"><span class="mt-dot"></span><span class="mt-mark-y">1709</span><span class="mt-tip" id="mt-tip-1709" role="tooltip">Em Colônia, na Alemanha, a casa Farina cria a <strong>Eau de Cologne</strong>, o perfume fresco que virou moda na Europa.</span></span>
+      <span class="mt-mark" tabindex="0" aria-describedby="mt-tip-1828"><span class="mt-dot"></span><span class="mt-mark-y">1828</span><span class="mt-tip" id="mt-tip-1828" role="tooltip">Pierre-François-Pascal Guerlain abre a <strong>casa Guerlain</strong> na rue de Rivoli, em Paris.</span></span>
       <button type="button" class="mt-tab" role="tab" id="t-guerlain" aria-controls="p-guerlain" aria-selected="false" tabindex="-1" data-key="guerlain">
         <span class="mt-thumb"><img src="assets/img/mestres/guerlain.webp" alt="" width="552" height="860" decoding="async"/></span>
         <span class="mt-tab-era">1889</span><span class="mt-tab-name">Aimé Guerlain</span>
@@ -311,7 +314,7 @@
       </div>
       <p class="mt-marknote" data-marknote>Passe o dedo nos pontinhos entre os mestres para ver marcos da história.</p>
       <div class="mt-stage" data-stage>
-    <article class="mt-panel is-on" id="p-avicena" role="tabpanel" aria-labelledby="t-avicena" tabindex="0" data-i="0">
+    <div class="mt-panel is-on" id="p-avicena" role="tabpanel" aria-labelledby="t-avicena" tabindex="0" data-i="0">
       <div class="mt-panel-grid">
         <figure class="mt-fig">
           <div class="mt-arch"><img src="assets/img/mestres/avicena.webp" width="552" height="860" alt="Retrato de Avicena" loading="eager" decoding="async"/><span class="mt-era">Séc. XI</span></div>
@@ -393,8 +396,8 @@
           </div>
         </div>
       </div>
-    </article>
-    <article class="mt-panel" id="p-guerlain" role="tabpanel" aria-labelledby="t-guerlain" tabindex="0" data-i="1">
+    </div>
+    <div class="mt-panel" id="p-guerlain" role="tabpanel" aria-labelledby="t-guerlain" tabindex="0" data-i="1">
       <div class="mt-panel-grid">
         <figure class="mt-fig">
           <div class="mt-arch"><img src="assets/img/mestres/guerlain.webp" width="552" height="860" alt="Retrato de Aimé Guerlain" loading="lazy" decoding="async"/><span class="mt-era">1889</span></div>
@@ -462,8 +465,8 @@
           </div>
         </div>
       </div>
-    </article>
-    <article class="mt-panel" id="p-coty" role="tabpanel" aria-labelledby="t-coty" tabindex="0" data-i="2">
+    </div>
+    <div class="mt-panel" id="p-coty" role="tabpanel" aria-labelledby="t-coty" tabindex="0" data-i="2">
       <div class="mt-panel-grid">
         <figure class="mt-fig">
           <div class="mt-arch"><img src="assets/img/mestres/coty.webp" width="552" height="860" alt="Retrato de François Coty" loading="lazy" decoding="async"/><span class="mt-era">Séc. XX</span></div>
@@ -528,8 +531,8 @@
           </div>
         </div>
       </div>
-    </article>
-    <article class="mt-panel" id="p-beaux" role="tabpanel" aria-labelledby="t-beaux" tabindex="0" data-i="3">
+    </div>
+    <div class="mt-panel" id="p-beaux" role="tabpanel" aria-labelledby="t-beaux" tabindex="0" data-i="3">
       <div class="mt-panel-grid">
         <figure class="mt-fig">
           <div class="mt-arch"><img src="assets/img/mestres/beaux.webp" width="552" height="860" alt="Retrato de Ernest Beaux" loading="lazy" decoding="async"/><span class="mt-era">1921</span></div>
@@ -586,7 +589,7 @@
           </div>
         </div>
       </div>
-    </article>
+    </div>
       </div>
       <div class="mt-nav">
         <button type="button" class="mt-btn mt-btn-ghost" data-prev><span aria-hidden="true">←</span> Anterior</button>
@@ -762,6 +765,7 @@
     <div class="ambient-orb" style="width:clamp(180px,48vw,280px);height:clamp(180px,48vw,280px);top:-40px;left:50%;margin-left:-140px; animation-duration:26s;"></div>
   </div>
   <div class="wrap">
+    <h2 class="sr-only">Mais sobre a Verité</h2>
     <div class="footer-grid">
       <div class="footer-brand reveal">
         <div class="emblem-wrap">
@@ -771,7 +775,7 @@
         <p>A verdade está na sua essência.</p>
       </div>
       <div class="footer-col reveal">
-        <h4>Comprar</h4>
+        <h3>Comprar</h3>
         <ul>
           <li><a href="produtos.html?categoria=perfumes">Perfumes</a></li>
           <li><a href="produtos.html?genero=feminino">Femininos</a></li>
@@ -782,7 +786,7 @@
         </ul>
       </div>
       <div class="footer-col reveal">
-        <h4>Verité</h4>
+        <h3>Verité</h3>
         <ul>
           <li><a href="sobre.html">Sobre nós</a></li>
           <li><a href="mestres-do-perfume.html">Mestres do Perfume</a></li>
@@ -793,7 +797,7 @@
         </ul>
       </div>
       <div class="footer-col reveal">
-        <h4>Ajuda</h4>
+        <h3>Ajuda</h3>
         <ul>
           <li><a href="sobre.html#contato">Contato</a></li>
           <li><a href="entregas.html">Entregas</a></li>
@@ -803,7 +807,7 @@
         </ul>
       </div>
       <div class="footer-col reveal">
-        <h4>Redes Sociais</h4>
+        <h3>Redes Sociais</h3>
         <ul>
           <li hidden><a href="https://www.instagram.com/verite.perfumes/" target="_blank" rel="noopener" data-settings-key="instagram">Instagram — @verite.perfumes</a></li>
           <li><a href="https://wa.me/5581981553632" target="_blank" rel="noopener" data-settings-key="whatsapp">WhatsApp</a></li>

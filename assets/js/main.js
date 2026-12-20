@@ -268,12 +268,16 @@
      .faq-list with content fetched from the admin panel. */
   function bindFaqAccordion(root){
     (root || document).querySelectorAll('.faq-trigger').forEach(function(btn){
+      /* painel fechado = `inert`: só aria-hidden deixava os links de dentro
+         focáveis por Tab (leitor de tela e teclado caíam em algo invisível) */
+      var fechado = document.getElementById(btn.getAttribute('aria-controls'));
+      if(fechado && btn.getAttribute('aria-expanded') !== 'true') fechado.inert = true;
       btn.addEventListener('click', function(){
         var item = btn.closest('.faq-item');
         var panel = document.getElementById(btn.getAttribute('aria-controls'));
         var open = item.classList.toggle('is-open');
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if(panel) panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+        if(panel){ panel.setAttribute('aria-hidden', open ? 'false' : 'true'); panel.inert = !open; }
       });
     });
   }
@@ -426,5 +430,11 @@
   waLink.rel = 'noopener';
   waLink.setAttribute('aria-label', 'Falar com a VERITÉ no WhatsApp');
   waLink.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.74.46 3.44 1.32 4.94L2.05 22l5.29-1.39a9.9 9.9 0 0 0 4.7 1.2h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.13-2.9-7C17.19 3.03 14.7 2 12.04 2Zm5.83 14.16c-.24.68-1.4 1.3-1.93 1.38-.49.08-1.11.11-1.79-.11-.41-.13-.94-.31-1.62-.6-2.85-1.23-4.71-4.1-4.85-4.29-.14-.19-1.16-1.54-1.16-2.94 0-1.4.73-2.09.99-2.37.26-.28.57-.35.76-.35.19 0 .38 0 .55.01.18.01.41-.07.64.49.24.58.81 2 .88 2.14.07.14.12.31.02.5-.1.19-.15.31-.29.48-.15.17-.31.38-.44.51-.15.14-.3.3-.13.59.17.29.75 1.24 1.61 2 1.11.99 2.04 1.3 2.34 1.44.3.14.47.12.65-.07.18-.19.75-.87.95-1.17.2-.3.4-.24.66-.14.27.1 1.69.8 1.98.94.29.14.48.21.55.33.07.12.07.68-.17 1.36Z"/></svg>';
-  document.body.appendChild(waLink);
+  /* dentro de uma região (<aside>) para o botão não ficar solto fora de
+     qualquer landmark; é position:fixed, então o lugar no DOM não muda nada
+     no layout */
+  var waRegiao = document.createElement('aside');
+  waRegiao.setAttribute('aria-label', 'Atendimento por WhatsApp');
+  waRegiao.appendChild(waLink);
+  document.body.appendChild(waRegiao);
 })();

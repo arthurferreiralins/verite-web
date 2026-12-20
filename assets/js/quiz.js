@@ -178,12 +178,24 @@
         prof.appendChild(elText('p', 'quiz-profile-text',
           'Esse é o seu perfil olfativo. As fragrâncias Verité que traduzem essa presença estão a caminho — enquanto isso, explore a coleção.'));
 
+        /* o resultado é o momento de mais interesse da visita: com o catálogo
+           ainda vazio, o caminho principal é entrar na lista de aviso (o mesmo
+           formulário #lancamento da home, que grava em /api/public/waitlist) */
+        var actions = document.createElement('div');
+        actions.className = 'quiz-result-actions';
+        var notify = document.createElement('a');
+        notify.className = 'btn';
+        notify.href = '/#lancamento';
+        notify.textContent = 'Avise-me quando chegar';
+        actions.appendChild(notify);
+
         var toCollection = document.createElement('a');
         toCollection.className = 'btn btn-ghost';
         toCollection.href = 'produtos.html' +
           (answers.familia ? '?familia=' + encodeURIComponent(answers.familia.label) : '');
         toCollection.textContent = 'Ver a coleção';
-        prof.appendChild(toCollection);
+        actions.appendChild(toCollection);
+        prof.appendChild(actions);
 
         resultCard.appendChild(prof);
         return;

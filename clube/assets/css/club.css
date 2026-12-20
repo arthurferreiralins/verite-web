@@ -46,6 +46,8 @@
 .club-gate-back{
   position:absolute; top:1.5rem; left:1.5rem; color:var(--gold-light); opacity:.75;
   font-size:.82rem; letter-spacing:.04em; text-decoration:none; z-index:2;
+  /* área de toque maior sem mover o texto (padding compensado pela margem negativa) */
+  padding:.7rem .6rem; margin:-.7rem -.6rem;
 }
 .club-gate-back:hover{opacity:1;}
 

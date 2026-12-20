@@ -174,6 +174,9 @@
       var semCatalogo = !catalog.length && vitrine;
       if(secao) secao.classList.toggle('listing-embreve', !!semCatalogo);
       document.documentElement.classList.toggle('catalogo-vazio', !catalog.length);
+      document.documentElement.classList.toggle('catalogo-ok', !!catalog.length);
+      /* lembra o estado para o próximo acesso já nascer com o topo certo (sem salto) */
+      try{ localStorage.setItem('verite-catalogo', catalog.length ? 'cheio' : 'vazio'); }catch(e){}
       if(vitrine) vitrine.hidden = !semCatalogo;
       if(semCatalogo){
         if(gridEl) gridEl.hidden = true;

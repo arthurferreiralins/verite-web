@@ -111,7 +111,7 @@
 
     /* rodapé: "Comprar" leva a nada; "Coleção" leva às fichas */
     Array.prototype.forEach.call(document.querySelectorAll('footer .footer-col'), function (col) {
-      var h = col.querySelector('h4');
+      var h = col.querySelector('h3, h4');
       var ul = col.querySelector('ul');
       if (!h || !ul || col.hasAttribute('data-embreve')) return;
       if (h.textContent.trim() !== 'Comprar') return;

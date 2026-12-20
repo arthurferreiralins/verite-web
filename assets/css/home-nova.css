@@ -53,6 +53,8 @@
 .h-rooms-head .h-h2{font-size:clamp(28px,2.8vw,42px)}
 .h-nav{position:absolute;left:var(--h-gut);right:var(--h-gut);bottom:clamp(18px,4vh,36px);z-index:5;display:flex;gap:18px;align-items:center}
 .h-nav button{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;gap:10px;font-family:var(--h-sans);font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;color:rgba(243,238,228,.45);transition:color .4s}
+/* mais área de toque acima do texto; o texto e a linha ficam onde estavam (o menu cresce para cima) */
+.h-nav button{padding-top:14px}
 .h-nav button i{display:block;height:1px;background:rgba(243,238,228,.16);position:relative;overflow:hidden}
 .h-nav button i b{position:absolute;inset:0;background:var(--h-gold);transform-origin:left;transform:scaleX(var(--f,0))}
 .h-nav button.on{color:var(--h-gold-hi)}
@@ -309,6 +311,12 @@ body.h-page{background:var(--h-ink)}
 #listing.listing-embreve #listing-filters,
 #listing.listing-embreve .listing-active-filters{display:none}
 #listing.listing-embreve .listing-layout{display:block}
+/* idem para a barra de ordenar/filtrar: nasce no estado final (sem catálogo) e
+   só aparece quando listing.js confirma produtos (html.catalogo-ok) */
+html:not(.catalogo-ok) #listing .listing-toolbar,
+html:not(.catalogo-ok) #listing #listing-filters,
+html:not(.catalogo-ok) #listing .listing-active-filters{display:none}
+html:not(.catalogo-ok) #listing .listing-layout{display:block}
 
 @media (max-width:900px){
   .h-ficha-in{grid-template-columns:1fr; gap:28px; text-align:center}
@@ -324,7 +332,12 @@ body.h-page{background:var(--h-ink)}
   .h-embreve-card{transition:none}
 }
 /* catálogo sem produto: a busca e os atalhos do topo não têm o que buscar */
-html.catalogo-vazio .catalog-search, html.catalogo-vazio .catalog-quick-filters{display:none}
+/* Busca e atalhos só existem com produto publicado. O padrão é ESCONDIDO (é o
+   estado de hoje, catálogo vazio), assim o topo não encolhe 175px quando o JS
+   descobre que não há produtos — era o salto de layout (CLS ~0,11) desta
+   página. html.catalogo-ok é posto por listing.js e, para visitantes que
+   voltam, já no <head> (aviso guardado em localStorage). */
+html:not(.catalogo-ok) .catalog-search, html:not(.catalogo-ok) .catalog-quick-filters{display:none}
 
 /* produto.html: a página inteira na linguagem da home (fundo preto profundo +
    luz dourada). Fichas de cor no lugar de .section-light, que era branco. */
