@@ -190,7 +190,20 @@
       if(h) document.documentElement.style.setProperty('--header-h-compact', h + 'px');
     };
     var onScroll = function(){
-      header.classList.toggle('is-scrolled', window.scrollY > 40);
+      var compacto = window.scrollY > 40;
+      if(compacto === header.classList.contains('is-scrolled')) return;
+      /* A troca para o modo compacto é INSTANTÂNEA. A margem que compensa a
+         altura perdida (header.is-scrolled{margin-bottom}) entra de uma vez;
+         se a altura do cabeçalho animasse (.35s, e no celular a linha da busca
+         ainda despenca no meio da transição), o conteúdo da página era
+         empurrado ~50px para baixo e voltava — um salto de layout (CLS ~0,38)
+         em TODA página, a cada rolagem no celular. `.medindo` desliga as
+         transições só neste quadro; a leitura de offsetHeight consolida o
+         estilo novo ainda sem elas, e ao tirar a classe nada anima. */
+      header.classList.add('medindo');
+      header.classList.toggle('is-scrolled', compacto);
+      void header.offsetHeight;
+      header.classList.remove('medindo');
     };
     /* A LUPA DO MODO COMPACTO.
        Com o cabeçalho compacto a barra de busca recolhe (é ela que fazia o
