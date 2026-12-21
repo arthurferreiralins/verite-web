@@ -380,6 +380,12 @@
     if (on && !inited) { inited = true; setup(); }
   }
 
+  /* link direto para uma ferramenta do Cofre (#passaporte, #meu-frasco): enquanto a página assenta, a rolagem
+     fica instantânea. Com o `scroll-behavior:smooth` do html, a rolagem suave do próprio navegador brigava com a
+     nossa e, uma a cada duas vezes, a página ia parar no rodapé. */
+  var jump = (location.hash === '#passaporte' || location.hash === '#meu-frasco') && (param || stored);
+  if (jump) document.documentElement.style.scrollBehavior = 'auto';
+
   apply(param || stored);
   if (param && !stored) vault.classList.add('is-fresh');       // primeira vez neste aparelho: cadeado abre
 
@@ -415,12 +421,21 @@
     if (document.readyState === 'complete') irAoCofre(); else window.addEventListener('load', irAoCofre);
   }
 
-  if ((location.hash === '#passaporte' || location.hash === '#meu-frasco') && (param || stored)) {
+  if (jump) {
+    var mexeu = false;                                           // se a pessoa já rolou, não puxamos a página de volta
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (ev) {
+      window.addEventListener(ev, function () { mexeu = true; }, { passive: true, once: true });
+    });
     var irAoPassaporte = function () {
       var t = $(location.hash);
-      if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.pageYOffset - 90, behavior: 'instant' });
+      if (t && !mexeu) window.scrollTo({ top: t.getBoundingClientRect().top + window.pageYOffset - 90, behavior: 'auto' });
     };
-    if (document.readyState === 'complete') irAoPassaporte(); else window.addEventListener('load', irAoPassaporte);
+    var assentou = function () {
+      irAoPassaporte();
+      setTimeout(irAoPassaporte, 500);                           // fontes e imagens ainda mexem uns pixels na altura
+      setTimeout(function () { irAoPassaporte(); document.documentElement.style.scrollBehavior = ''; }, 1500);
+    };
+    if (document.readyState === 'complete') assentou(); else window.addEventListener('load', assentou);
   }
 
   /* ---------- montagem do cofre aberto ---------- */
