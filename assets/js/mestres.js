@@ -414,9 +414,9 @@
     if (document.readyState === 'complete') irAoCofre(); else window.addEventListener('load', irAoCofre);
   }
 
-  if (location.hash === '#passaporte' && (param || stored)) {
+  if ((location.hash === '#passaporte' || location.hash === '#meu-frasco') && (param || stored)) {
     var irAoPassaporte = function () {
-      var t = $('#passaporte');
+      var t = $(location.hash);
       if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.pageYOffset - 90, behavior: 'instant' });
     };
     if (document.readyState === 'complete') irAoPassaporte(); else window.addEventListener('load', irAoPassaporte);
