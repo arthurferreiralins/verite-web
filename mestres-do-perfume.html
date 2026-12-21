@@ -649,7 +649,7 @@
           <li><strong>Bastidores dos quatro mestres</strong><span>Curiosidades extras de cada um, com selo de fato, lenda ou debate.</span></li>
           <li><strong>Assinatura do Mestre</strong><span>Monte a sua “fórmula” de brincadeira e baixe um cartão com o seu nome.</span></li>
           <li><strong>Passaporte do Nariz</strong><span>Ganhe selos explorando o site, suba de nível e baixe o cartão com o seu nome.</span></li>
-          <li><strong>Meu Frasco</strong><span>Descubra quanto tempo o seu perfume dura e até quando ele fica bom depois de aberto, com lembretes no calendário.</span></li>
+          <li><strong>Meu Frasco 3D</strong><span>Monte um frasco em 3D que você gira, com vários modelos e cores, e descubra quanto o perfume dura e até quando fica bom depois de aberto.</span></li>
           <li><strong>Papéis de parede</strong><span>Quatro fundos de celular em preto e dourado, com a marca Verité e o Vérix.</span></li>
           <li><strong>Selo de Colecionador</strong><span>Fica guardado neste aparelho, como prova de que o pôster passou por aqui.</span></li>
         </ul>
@@ -761,7 +761,58 @@
 
         <div class="mt-pp-wrap" id="meu-frasco">
           <h3 class="mt-vh">Meu Frasco</h3>
-          <p class="mt-vlead">Quanto tempo o seu perfume dura, e até quando ele fica bom depois de aberto? Preencha e veja. São estimativas de guias de beleza, não uma garantia: vale sempre o que estiver escrito na embalagem. O que você digitar fica só neste aparelho.</p>
+          <p class="mt-vlead">Escolha um modelo, mude as cores, gire o frasco com o dedo ou o mouse e veja ele ser feito. Depois descubra quanto tempo o seu perfume dura e até quando ele fica bom depois de aberto. São estimativas de guias de beleza, não uma garantia: vale sempre o que estiver escrito na embalagem. O que você digitar fica só neste aparelho.</p>
+          <div class="mt-f3" data-fr3d>
+            <h4 class="mt-fr-h">1 · Monte e gire o seu frasco</h4>
+            <div class="mt-f3-grid">
+              <div class="mt-f3-stage">
+                <div class="mt-f3-view" data-f3-view tabindex="0" role="group" aria-label="Frasco de perfume em 3D. Arraste para girar, ou use as setas do teclado."></div>
+                <p class="mt-f3-hint" data-f3-hint aria-hidden="true">Arraste para girar</p>
+                <p class="mt-f3-status" data-f3-status role="status" aria-live="polite">O frasco em 3D aparece aqui quando você chegar perto.</p>
+                <p class="mt-f3-fail" data-f3-fail hidden>Este aparelho não conseguiu mostrar o frasco em 3D. A conta de quanto o frasco dura continua funcionando logo abaixo.</p>
+              </div>
+              <div class="mt-f3-opts" data-f3-opts>
+                <fieldset class="mt-sig-g"><legend>Modelo do frasco</legend>
+                <label><input type="radio" name="f3-d" value="classico" checked><span>Clássico</span></label>
+                <label><input type="radio" name="f3-d" value="gota"><span>Gota</span></label>
+                <label><input type="radio" name="f3-d" value="coracao"><span>Coração</span></label>
+                <label><input type="radio" name="f3-d" value="cubo"><span>Cubo</span></label>
+                <label><input type="radio" name="f3-d" value="diamante"><span>Diamante</span></label>
+                <label><input type="radio" name="f3-d" value="foguete"><span>Foguete</span></label>
+                <label><input type="radio" name="f3-d" value="pantera"><span>Pantera</span></label>
+                <label><input type="radio" name="f3-d" value="planeta"><span>Planeta</span></label>
+                <label><input type="radio" name="f3-d" value="torre"><span>Torre</span></label>
+                </fieldset>
+                <fieldset class="mt-sig-g"><legend>Perfume</legend>
+                <label><input type="radio" name="f3-l" value="ouro" checked><span><i class="mt-sw" style="--c:#e6b95c"></i>Ouro líquido</span></label>
+                <label><input type="radio" name="f3-l" value="rosa"><span><i class="mt-sw" style="--c:#ff6fae"></i>Rosa-chiclete</span></label>
+                <label><input type="radio" name="f3-l" value="oceano"><span><i class="mt-sw" style="--c:#2fa8ff"></i>Azul-oceano</span></label>
+                <label><input type="radio" name="f3-l" value="floresta"><span><i class="mt-sw" style="--c:#36c279"></i>Verde-floresta</span></label>
+                <label><input type="radio" name="f3-l" value="galaxia"><span><i class="mt-sw" style="--c:#8f63ff"></i>Roxo-galáxia</span></label>
+                <label><input type="radio" name="f3-l" value="ambar"><span><i class="mt-sw" style="--c:#e8821e"></i>Âmbar</span></label>
+                <label><input type="radio" name="f3-l" value="noite"><span><i class="mt-sw" style="--c:#1b1b24"></i>Noite</span></label>
+                </fieldset>
+                <fieldset class="mt-sig-g"><legend>Tampa</legend>
+                <label><input type="radio" name="f3-c" value="ouro" checked><span><i class="mt-sw" style="--c:#d4a95a"></i>Dourada</span></label>
+                <label><input type="radio" name="f3-c" value="preto"><span><i class="mt-sw" style="--c:#141416"></i>Preta</span></label>
+                <label><input type="radio" name="f3-c" value="prata"><span><i class="mt-sw" style="--c:#dadde3"></i>Prata</span></label>
+                <label><input type="radio" name="f3-c" value="rose"><span><i class="mt-sw" style="--c:#e0a395"></i>Rosé</span></label>
+                </fieldset>
+                <label class="mt-field"><span>Nome na etiqueta (opcional)</span><input type="text" maxlength="14" placeholder="Ex.: Arthur" autocomplete="off" data-f3-name></label>
+                <div class="mt-f3-tg">
+                  <label class="mt-f3-ck"><input type="checkbox" data-f3-glitter><span>Glitter dourado</span></label>
+                  <label class="mt-f3-ck"><input type="checkbox" data-f3-auto checked><span>Girar sozinho</span></label>
+                </div>
+                <div class="mt-btns">
+                  <button type="button" class="mt-btn" data-f3-again>Fabricar de novo</button>
+                  <button type="button" class="mt-btn mt-btn-ghost" data-f3-random>Me surpreenda</button>
+                  <button type="button" class="mt-btn mt-btn-ghost" data-f3-photo>Baixar foto</button>
+                </div>
+                <p class="mt-share-msg" data-f3-msg aria-live="polite" hidden></p>
+              </div>
+            </div>
+          </div>
+          <h4 class="mt-fr-h">2 · Descubra quanto ele dura</h4>
           <div class="mt-fr" data-fr>
             <div class="mt-fr-form">
               <label class="mt-field"><span>Tamanho do frasco (ml)</span><input type="number" inputmode="decimal" min="5" max="500" step="any" value="50" data-fr-ml></label>

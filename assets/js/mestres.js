@@ -371,6 +371,7 @@
   var inited = false;
   var pickVault = null;                       // troca a aba dos Bastidores (definida em setup)
   var VK = ['avicena', 'guerlain', 'coty', 'beaux'];
+  var frState = { ml: 50, level: 1 };         // Meu Frasco -> frasco 3D (tamanho e quanto ainda resta)
 
   function apply(on) {
     $$('[data-poster-only]').forEach(function (n) { n.hidden = !on; });
@@ -448,6 +449,7 @@
     signature();
     passport();
     frasco();
+    frasco3d();
     wallpapers();
   }
 
@@ -701,7 +703,7 @@
         big.textContent = '—'; sub.textContent = 'Digite o tamanho do frasco em ml, de 5 a 500.'; verdict.textContent = '';
         icsB.disabled = true; hint.textContent = HINT_OFF; return;
       }
-      var sp = { min: ml / JET.max, typ: ml / JET.typ, max: ml / JET.min };
+      var level = 1, sp = { min: ml / JET.max, typ: ml / JET.typ, max: ml / JET.min };
       var d = { min: sp.min / dia, typ: sp.typ / dia, max: sp.max / dia };
       big.textContent = fmtDur(d.typ);
       sub.textContent = 'São cerca de ' + fmtSprays(sp.typ) + ' borrifadas (entre ' + fmtSprays(sp.min) + ' e ' + fmtSprays(sp.max) + ', conforme a válvula). Com ' + dia + (dia === 1 ? ' borrifada' : ' borrifadas') + ' por dia, pode durar de ' + range(d.min, d.max) + '.';
@@ -710,16 +712,25 @@
       else verdict.textContent = 'Dá para usar o frasco inteiro dentro do tempo em que um perfume aberto costuma ficar bom (de 1 ano e meio a 3 anos).';
 
       var open = parseDate(dataIn.value);
-      if (!open) { icsB.disabled = true; hint.textContent = HINT_OFF; return; }
+      if (!open) { icsB.disabled = true; hint.textContent = HINT_OFF; tell(ml, 1); return; }
       var end = addDays(open, Math.round(d.typ)), c18 = addMonths(open, OPEN_MIN), c36 = addMonths(open, OPEN_MAX), now = new Date();
       cur = { open: open, c18: c18, c36: c36 };
       dates.appendChild(li([open > now ? 'Abertura marcada para ' : 'Aberto em ', { b: fmtDate(open) }, '.']));
       dates.appendChild(li(['Deve acabar por volta de ', { b: fmtDate(end) }, '.']));
+      var lv = open > now ? 1 : Math.max(0, Math.min(1, 1 - ((now - open) / 86400000) / d.typ));
+      level = lv;
+      if (open <= now) dates.appendChild(li(lv < 0.03 ? ['Pela conta, o frasco já deveria ter acabado.'] : ['Nível estimado hoje: cerca de ', { b: Math.round(lv * 100) + '%' }, ' do frasco.']));
       dates.appendChild(li(['Confira o cheiro a partir de ', { b: fmtDate(c18) }, '.']));
       dates.appendChild(li(['Se bem guardado, costuma ficar bom até cerca de ', { b: fmtDate(c36) }, '.']));
       if (now > c36) dates.appendChild(li(['Já passou de 3 anos desde que você abriu. ', { b: 'Cheire antes de usar' }, ' e veja se a cor mudou.'], 'mt-fr-warn'));
       else if (now > c18) dates.appendChild(li(['Já passou de 1 ano e meio desde que você abriu. ', { b: 'Cheire antes de usar' }, '.'], 'mt-fr-warn'));
       icsB.disabled = false; hint.textContent = HINT_ON;
+      tell(ml, level);
+    }
+    /* avisa o frasco 3D: tamanho (ml) e quanto ainda resta (0 a 1) */
+    function tell(ml, level) {
+      frState.ml = ml; frState.level = level;
+      try { box.dispatchEvent(new CustomEvent('verite:frasco', { bubbles: true, detail: { ml: ml, level: level } })); } catch (e) {}
     }
 
     function esc(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
@@ -776,6 +787,94 @@
       }
     } catch (e) {}
     calc();
+  }
+
+  /* ---------- Frasco 3D (Meu Frasco): carrega o Three.js só quando a seção chega perto da tela ---------- */
+  function frasco3d() {
+    var root = $('[data-fr3d]'); if (!root) return;
+    var view = $('[data-f3-view]', root), statusEl = $('[data-f3-status]', root), hint = $('[data-f3-hint]', root), failEl = $('[data-f3-fail]', root);
+    var nameIn = $('[data-f3-name]', root), glitterIn = $('[data-f3-glitter]', root), autoIn = $('[data-f3-auto]', root), msgEl = $('[data-f3-msg]', root);
+    var SK3 = 'verite_meu_frasco_3d', api = null, started = false, msgT = 0;
+    autoIn.checked = !reduce;
+
+    function radioVal(n) { var c = $('input[name="' + n + '"]:checked', root); return c ? c.value : ''; }
+    function setRadio(n, v) { var r = $('input[name="' + n + '"][value="' + v + '"]', root); if (r) r.checked = true; }
+    function prefs() { return { design: radioVal('f3-d'), liquid: radioVal('f3-l'), cap: radioVal('f3-c'), glitter: glitterIn.checked, name: nameIn.value, auto: autoIn.checked }; }
+    function save() { try { localStorage.setItem(SK3, JSON.stringify(prefs())); } catch (e) {} }
+    function say(t) { statusEl.textContent = t; }
+    function flash(t) { msgEl.textContent = t; msgEl.hidden = false; clearTimeout(msgT); msgT = setTimeout(function () { msgEl.hidden = true; }, 5000); }
+    function hideHint() { hint.classList.add('is-off'); }
+
+    try {
+      var sv = JSON.parse(localStorage.getItem(SK3) || 'null');
+      if (sv && typeof sv === 'object') {
+        if (sv.design) setRadio('f3-d', String(sv.design)); if (sv.liquid) setRadio('f3-l', String(sv.liquid)); if (sv.cap) setRadio('f3-c', String(sv.cap));
+        glitterIn.checked = sv.glitter === true; if (typeof sv.auto === 'boolean') autoIn.checked = sv.auto && !reduce;
+        if (typeof sv.name === 'string') nameIn.value = sv.name.slice(0, 14);
+      }
+    } catch (e) {}
+
+    function giveUp() { root.classList.add('is-off'); failEl.hidden = false; statusEl.hidden = true; }
+    function loadScript(src) {
+      return new Promise(function (ok, no) {
+        var s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+      });
+    }
+    function init() {
+      api = window.VeriteFrasco3D && window.VeriteFrasco3D.create(view, { reduce: reduce, onStatus: say, onTouch: hideHint });
+      if (!api) { giveUp(); return; }
+      var p = prefs();
+      api.set({ ml: frState.ml, level: frState.level, liquid: p.liquid, cap: p.cap, glitter: p.glitter, name: p.name, auto: p.auto });
+      api.set({ design: p.design });
+      api.rebuild();
+    }
+    function start() {
+      if (started) return; started = true;
+      say('Preparando o frasco em 3D…');
+      (window.THREE ? Promise.resolve() : loadScript('assets/js/vendor/three.min.js'))
+        .then(function () { return window.VeriteFrasco3D ? null : loadScript('assets/js/frasco3d.js'); })
+        .then(function () { return document.fonts && document.fonts.ready ? document.fonts.ready : null; })
+        .then(init)
+        .catch(giveUp);
+    }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (en) {
+        if (en.some(function (e) { return e.isIntersecting; })) { io.disconnect(); start(); }
+      }, { rootMargin: '400px' });
+      io.observe(view);
+    } else start();
+
+    root.addEventListener('change', function (e) {
+      var t = e.target, n = t && t.name;
+      if (api) {
+        if (n === 'f3-d') api.set({ design: t.value });
+        else if (n === 'f3-l') api.set({ liquid: t.value });
+        else if (n === 'f3-c') api.set({ cap: t.value });
+        else if (t === glitterIn) api.set({ glitter: glitterIn.checked });
+        else if (t === autoIn) api.set({ auto: autoIn.checked });
+      }
+      save();
+    });
+    nameIn.addEventListener('input', function () { if (api) api.set({ name: nameIn.value }); });
+    $('[data-f3-again]', root).addEventListener('click', function () { if (api) { api.rebuild(); hideHint(); } });
+    $('[data-f3-random]', root).addEventListener('click', function () {
+      var pick = function (n) { var l = $$('input[name="' + n + '"]', root); return l[Math.floor(Math.random() * l.length)].value; };
+      var d = pick('f3-d'), l = pick('f3-l'), c = pick('f3-c'), g = Math.random() < 0.5;
+      setRadio('f3-d', d); setRadio('f3-l', l); setRadio('f3-c', c); glitterIn.checked = g;
+      if (api) { api.set({ liquid: l, cap: c, glitter: g }); api.set({ design: d }); if (d === api.state().design && !api.state().building) api.rebuild(); }
+      save(); hideHint();
+    });
+    $('[data-f3-photo]', root).addEventListener('click', function () {
+      if (!api) { flash('Espere o frasco aparecer para tirar a foto.'); return; }
+      api.snapshot().toBlob(function (b) {
+        if (!b) { flash('Não deu para criar a foto neste aparelho.'); return; }
+        var url = URL.createObjectURL(b), a = document.createElement('a');
+        a.href = url; a.download = 'meu-frasco-verite.png'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        flash('Foto salva! Se ela abrir em vez de baixar, segure o dedo sobre ela e escolha salvar.');
+      }, 'image/png');
+    });
+    document.addEventListener('verite:frasco', function (e) { if (api && e.detail) api.set({ ml: e.detail.ml, level: e.detail.level }); });
   }
 
   /* ---------- Papéis de parede: só confirma o clique (o download é um link comum) ---------- */
