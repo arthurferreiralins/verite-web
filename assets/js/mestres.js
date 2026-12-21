@@ -447,6 +447,7 @@
     }
     signature();
     passport();
+    frasco();
     wallpapers();
   }
 
@@ -620,6 +621,161 @@
       clearTimeout(armed); armed = 0; resetB.textContent = 'Zerar os selos deste aparelho';
       VP.reset(); say('Selos zerados neste aparelho.');
     });
+  }
+
+  /* ---------- Meu Frasco: quanto o frasco dura + até quando o perfume fica bom ----------
+     Contas simples, sem servidor. Uma borrifada tem de 0,07 a 0,14 ml conforme a válvula
+     (guias falam em 350 a 800 borrifadas num frasco de 50 ml); 0,10 ml é o valor típico.
+     Depois de aberto, guias de beleza falam em 1,5 a 3 anos. A embalagem sempre manda.
+     Os dados ficam em localStorage (só neste aparelho). Os lembretes saem num .ics. */
+  function frasco() {
+    var box = $('[data-fr]'); if (!box) return;
+    var mlIn = $('[data-fr-ml]', box), diaIn = $('[data-fr-dia]', box), diaOut = $('[data-fr-dia-out]', box), dataIn = $('[data-fr-data]', box);
+    var big = $('[data-fr-big]', box), sub = $('[data-fr-sub]', box), verdict = $('[data-fr-verdict]', box), dates = $('[data-fr-dates]', box);
+    var icsB = $('[data-fr-ics]', box), clearB = $('[data-fr-clear]', box), hint = $('[data-fr-hint]', box), msgEl = $('[data-fr-msg]', box);
+    var chips = $$('[data-fr-chip]', box);
+    var SK = 'verite_meu_frasco';
+    var JET = { min: 0.07, typ: 0.10, max: 0.14 };   // ml por borrifada
+    var OPEN_MIN = 18, OPEN_MAX = 36;                // meses depois de aberto (de 1,5 a 3 anos)
+    var DAY_M = 30.44;
+    var HINT_OFF = 'Escolha a data em que abriu o frasco para baixar os lembretes.';
+    var HINT_ON = 'Baixa um arquivo com dois lembretes (1 ano e meio e 3 anos depois de abrir) para o calendário do seu celular.';
+    var cur = null, msgT = 0;
+
+    function num(v) { return parseFloat(String(v).replace(',', '.')); }
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function parseDate(s) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if (!m) return null;
+      var y = +m[1], mo = +m[2] - 1, d = +m[3], dt = new Date(y, mo, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo || dt.getDate() !== d || y < 2000 || y > 2100) return null;
+      return dt;
+    }
+    function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+    function addMonths(d, n) {
+      var r = new Date(d.getFullYear(), d.getMonth() + n, 1), last = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate();
+      r.setDate(Math.min(d.getDate(), last)); return r;
+    }
+    function fmtDate(d) { return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }); }
+    function fmtDur(days, bare) {
+      var pre = bare ? '' : 'cerca de ', n, m, y, r;
+      if (days < 45) { n = Math.max(1, Math.round(days)); return pre + n + (n === 1 ? ' dia' : ' dias'); }
+      m = days / DAY_M;
+      if (m < 24) { n = Math.max(1, Math.round(m)); return pre + n + (n === 1 ? ' mês' : ' meses'); }
+      y = Math.floor(m / 12); r = Math.round(m - y * 12);
+      if (r === 12) { y += 1; r = 0; }
+      return pre + y + (y === 1 ? ' ano' : ' anos') + (r ? ' e ' + r + (r === 1 ? ' mês' : ' meses') : '');
+    }
+    /* "de 4 a 8 meses" (junta a unidade quando é a mesma) ou "de 7 meses a 1 ano e 2 meses" */
+    function range(a, b) {
+      var x = fmtDur(a, true), y = fmtDur(b, true), mx = /^(\d+) (dias?|mes(?:es)?|anos?)$/.exec(x), my = /^(\d+) (dias?|mes(?:es)?|anos?)$/.exec(y);
+      if (mx && my && mx[2].replace(/s$|es$/, '') === my[2].replace(/s$|es$/, '')) return mx[1] + ' a ' + y;
+      return x + ' a ' + y;
+    }
+    function fmtSprays(n) { return (n >= 100 ? Math.round(n / 10) * 10 : Math.round(n)).toLocaleString('pt-BR'); }
+    function say(t) {
+      msgEl.textContent = t; msgEl.hidden = false;
+      clearTimeout(msgT); msgT = setTimeout(function () { msgEl.hidden = true; }, 6000);
+    }
+    function li(parts, cls) {
+      var el = document.createElement('li'); if (cls) el.className = cls;
+      parts.forEach(function (x) {
+        if (typeof x === 'string') el.appendChild(document.createTextNode(x));
+        else { var b = document.createElement('strong'); b.textContent = x.b; el.appendChild(b); }
+      });
+      return el;
+    }
+    function save() {
+      try { localStorage.setItem(SK, JSON.stringify({ ml: mlIn.value, dia: diaIn.value, data: dataIn.value })); } catch (e) {}
+    }
+    function syncChips() {
+      var v = num(mlIn.value);
+      chips.forEach(function (c) { c.setAttribute('aria-pressed', num(c.getAttribute('data-fr-chip')) === v ? 'true' : 'false'); });
+    }
+
+    function calc() {
+      var ml = num(mlIn.value), dia = parseInt(diaIn.value, 10) || 1;
+      diaOut.textContent = String(dia);
+      syncChips();
+      dates.textContent = ''; cur = null;
+      if (!(ml >= 5 && ml <= 500)) {
+        big.textContent = '—'; sub.textContent = 'Digite o tamanho do frasco em ml, de 5 a 500.'; verdict.textContent = '';
+        icsB.disabled = true; hint.textContent = HINT_OFF; return;
+      }
+      var sp = { min: ml / JET.max, typ: ml / JET.typ, max: ml / JET.min };
+      var d = { min: sp.min / dia, typ: sp.typ / dia, max: sp.max / dia };
+      big.textContent = fmtDur(d.typ);
+      sub.textContent = 'São cerca de ' + fmtSprays(sp.typ) + ' borrifadas (entre ' + fmtSprays(sp.min) + ' e ' + fmtSprays(sp.max) + ', conforme a válvula). Com ' + dia + (dia === 1 ? ' borrifada' : ' borrifadas') + ' por dia, pode durar de ' + range(d.min, d.max) + '.';
+      if (d.typ > OPEN_MAX * DAY_M) verdict.textContent = 'Esse frasco dura mais do que os 3 anos em que um perfume aberto costuma ficar bom. Vale borrifar mais vezes ou escolher um frasco menor da próxima vez.';
+      else if (d.typ > OPEN_MIN * DAY_M) verdict.textContent = 'Dura mais de 1 ano e meio. Perto do fim, cheire antes de usar para ver se o perfume mudou.';
+      else verdict.textContent = 'Dá para usar o frasco inteiro dentro do tempo em que um perfume aberto costuma ficar bom (de 1 ano e meio a 3 anos).';
+
+      var open = parseDate(dataIn.value);
+      if (!open) { icsB.disabled = true; hint.textContent = HINT_OFF; return; }
+      var end = addDays(open, Math.round(d.typ)), c18 = addMonths(open, OPEN_MIN), c36 = addMonths(open, OPEN_MAX), now = new Date();
+      cur = { open: open, c18: c18, c36: c36 };
+      dates.appendChild(li([open > now ? 'Abertura marcada para ' : 'Aberto em ', { b: fmtDate(open) }, '.']));
+      dates.appendChild(li(['Deve acabar por volta de ', { b: fmtDate(end) }, '.']));
+      dates.appendChild(li(['Confira o cheiro a partir de ', { b: fmtDate(c18) }, '.']));
+      dates.appendChild(li(['Se bem guardado, costuma ficar bom até cerca de ', { b: fmtDate(c36) }, '.']));
+      if (now > c36) dates.appendChild(li(['Já passou de 3 anos desde que você abriu. ', { b: 'Cheire antes de usar' }, ' e veja se a cor mudou.'], 'mt-fr-warn'));
+      else if (now > c18) dates.appendChild(li(['Já passou de 1 ano e meio desde que você abriu. ', { b: 'Cheire antes de usar' }, '.'], 'mt-fr-warn'));
+      icsB.disabled = false; hint.textContent = HINT_ON;
+    }
+
+    function esc(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+    function fold(line) {
+      var out = [], i = 0; while (line.length - i > 60) { out.push(line.substr(i, 60)); i += 60; } out.push(line.substr(i));
+      return out.join('\r\n ');
+    }
+    function ymd(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
+    function buildIcs() {
+      var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''), uid = Date.now();
+      var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Verite Perfumes//Meu Frasco//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+      [
+        [cur.c18, 'Cheire o seu perfume', 'Faz 1 ano e meio que você abriu este frasco. Cheire antes de usar e veja se a cor ou o cheiro mudaram. Vale o que está escrito na embalagem.'],
+        [cur.c36, 'Perfume aberto há 3 anos', 'Faz 3 anos que você abriu este frasco. Confira cheiro e cor antes de passar na pele. Se mudou, não use.']
+      ].forEach(function (e, i) {
+        L.push('BEGIN:VEVENT', 'UID:' + uid + '-' + i + '@veriteperfumes.com.br', 'DTSTAMP:' + stamp,
+          'DTSTART;VALUE=DATE:' + ymd(e[0]), 'DTEND;VALUE=DATE:' + ymd(addDays(e[0], 1)),
+          fold('SUMMARY:' + esc(e[1])), fold('DESCRIPTION:' + esc(e[2])),
+          'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Lembrete', 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT');
+      });
+      L.push('END:VCALENDAR');
+      return L.join('\r\n') + '\r\n';
+    }
+
+    /* eventos */
+    mlIn.addEventListener('input', calc);
+    diaIn.addEventListener('input', calc);
+    dataIn.addEventListener('input', calc);
+    [mlIn, diaIn, dataIn].forEach(function (el) { el.addEventListener('change', function () { calc(); save(); }); });
+    chips.forEach(function (c) {
+      c.addEventListener('click', function () { mlIn.value = c.getAttribute('data-fr-chip'); calc(); save(); });
+    });
+    icsB.addEventListener('click', function () {
+      if (!cur) return;
+      var blob = new Blob([buildIcs()], { type: 'text/calendar;charset=utf-8' }), url = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = url; a.download = 'meu-frasco-verite.ics';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      say('Pronto! Abra o arquivo para colocar os dois lembretes no seu calendário.');
+    });
+    clearB.addEventListener('click', function () {
+      try { localStorage.removeItem(SK); } catch (e) {}
+      mlIn.value = '50'; diaIn.value = '3'; dataIn.value = '';
+      calc(); say('Dados apagados deste aparelho.');
+    });
+
+    /* volta o que foi guardado neste aparelho */
+    try {
+      var saved = JSON.parse(localStorage.getItem(SK) || 'null');
+      if (saved && typeof saved === 'object') {
+        if (num(saved.ml) >= 5 && num(saved.ml) <= 500) mlIn.value = String(saved.ml);
+        var dd = parseInt(saved.dia, 10); if (dd >= 1 && dd <= 10) diaIn.value = String(dd);
+        if (parseDate(saved.data)) dataIn.value = saved.data;
+      }
+    } catch (e) {}
+    calc();
   }
 
   /* ---------- Papéis de parede: só confirma o clique (o download é um link comum) ---------- */

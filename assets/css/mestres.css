@@ -273,7 +273,8 @@ html:not(.js) .mt-nav, html:not(.js) .mt-rail-wrap, html:not(.js) .mt-marknote{ 
 .mt-sig-form{ display:grid; gap:1rem; }
 .mt-field{ display:grid; gap:.4rem; }
 .mt-field span, .mt-sig-g legend{ font-size:.74rem; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); }
-.mt-field input[type="text"]{ padding:.85rem 1rem; background:#111; color:#f4ecda; border:1px solid rgba(177,138,79,.5); border-radius:4px; font:inherit; font-size:1.05rem; }
+.mt-field input[type="text"], .mt-field input[type="number"], .mt-field input[type="date"]{ padding:.85rem 1rem; background:#111; color:#f4ecda; border:1px solid rgba(177,138,79,.5); border-radius:4px; font:inherit; font-size:1.05rem; }
+.mt-field input[type="date"]{ color-scheme:dark; }
 .mt-field input[type="text"]::placeholder{ color:#7d7665; }
 .mt-sig-g{ margin:0; padding:.9rem 1rem 1rem; border:1px solid rgba(177,138,79,.28); border-radius:6px; display:flex; flex-wrap:wrap; gap:.5rem; }
 .mt-sig-g legend{ padding:0 .5rem; }
@@ -396,4 +397,42 @@ html:not(.js) .mt-nav, html:not(.js) .mt-rail-wrap, html:not(.js) .mt-marknote{ 
 }
 @media (prefers-reduced-motion:reduce){
   .mt-stamp.is-new{ animation:none !important; }
+}
+
+/* ---------- Meu Frasco (cofre) ---------- */
+.mt-fr{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(1.4rem,3vw,2.4rem); align-items:start; }
+.mt-fr-form{ display:grid; gap:1rem; }
+.mt-fr-chips{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:-.3rem; }
+.mt-fr-chip{ padding:.5rem .95rem; border:1px solid rgba(177,138,79,.4); border-radius:999px; background:none; font:inherit; font-size:.9rem; color:#d3cbb8; cursor:pointer; transition:background-color .2s, color .2s, border-color .2s; }
+.mt-fr-chip:hover{ border-color:var(--gold-light); }
+.mt-fr-chip[aria-pressed="true"]{ background:var(--gold-light); color:#1a1408; border-color:var(--gold-light); }
+.mt-fr-chip:focus-visible{ outline:2px solid var(--gold-light); outline-offset:2px; }
+.mt-fr-r{ padding:.2rem .2rem 0; }
+.mt-fr-form .mt-btns{ margin-top:.2rem; }
+.mt-btn[disabled]{ opacity:.45; cursor:not-allowed; }
+.mt-fr-hint{ margin:0; font-size:.84rem; line-height:1.5; color:#a39b87; }
+.mt-fr-side{ display:grid; gap:1.2rem; }
+.mt-fr-res{ padding:1.4rem 1.4rem 1.5rem; border:1px solid rgba(217,189,133,.6); border-radius:8px; background:linear-gradient(160deg, rgba(217,189,133,.14), rgba(138,106,55,.07)); box-shadow:0 14px 40px rgba(0,0,0,.4); }
+.mt-fr-k{ margin:0; font-size:.74rem; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); }
+.mt-fr-big{ margin:.3rem 0 .5rem; font-family:var(--font-display); font-style:italic; font-weight:500; font-size:clamp(1.9rem,4.4vw,2.7rem); line-height:1.08; color:var(--gold-light); }
+.mt-fr-sub{ margin:0 0 .8rem; font-size:.95rem; line-height:1.55; color:#d3cbb8; }
+.mt-fr-verdict{ margin:0; padding:.7rem .9rem; border-left:2px solid var(--gold); background:rgba(0,0,0,.28); font-size:.93rem; line-height:1.55; color:#f1e3bf; }
+.mt-fr-verdict:empty, .mt-fr-sub:empty{ display:none; }
+.mt-fr-dates{ list-style:none; margin:1rem 0 0; padding:0; display:grid; gap:.5rem; font-size:.92rem; line-height:1.5; color:#d3cbb8; }
+.mt-fr-dates:empty{ display:none; }
+.mt-fr-dates li{ padding-left:1.1rem; position:relative; }
+.mt-fr-dates li::before{ content:"◆"; position:absolute; left:0; top:.1em; font-size:.6rem; color:var(--gold); }
+.mt-fr-dates strong{ color:#f4ecda; font-weight:500; }
+.mt-fr-dates .mt-fr-warn{ color:#f1e3bf; }
+.mt-fr-dates .mt-fr-warn strong{ color:var(--gold-light); }
+.mt-fr-tips{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.mt-fr-tips h4{ margin:0 0 .5rem; font-family:var(--font-display); font-weight:500; font-size:1.15rem; color:#f4ecda; }
+.mt-fr-tips ul{ list-style:none; margin:0; padding:0; display:grid; gap:.4rem; }
+.mt-fr-tips li{ position:relative; padding-left:1rem; font-size:.88rem; line-height:1.5; color:#b9b09b; }
+.mt-fr-tips li::before{ content:""; position:absolute; left:0; top:.62em; width:5px; height:5px; border-radius:50%; background:var(--gold); }
+@media (max-width:860px){
+  .mt-fr{ grid-template-columns:1fr; }
+}
+@media (max-width:480px){
+  .mt-fr-tips{ grid-template-columns:1fr; }
 }

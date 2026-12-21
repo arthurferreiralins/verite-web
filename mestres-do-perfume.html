@@ -648,8 +648,8 @@
         <ul class="mt-vault-list">
           <li><strong>Bastidores dos quatro mestres</strong><span>Curiosidades extras de cada um, com selo de fato, lenda ou debate.</span></li>
           <li><strong>Assinatura do Mestre</strong><span>Monte a sua “fórmula” de brincadeira e baixe um cartão com o seu nome.</span></li>
-          <li><strong>Passaporte do Nariz</strong><span>Ganhe selos explorando o site e suba de nível, de Nariz Curioso a Nariz Verité.</span></li>
-          <li><strong>Cartão Nariz Verité</strong><span>Baixe o cartão com o seu nome, o seu nível e os selos que você ganhou.</span></li>
+          <li><strong>Passaporte do Nariz</strong><span>Ganhe selos explorando o site, suba de nível e baixe o cartão com o seu nome.</span></li>
+          <li><strong>Meu Frasco</strong><span>Descubra quanto tempo o seu perfume dura e até quando ele fica bom depois de aberto, com lembretes no calendário.</span></li>
           <li><strong>Papéis de parede</strong><span>Quatro fundos de celular em preto e dourado, com a marca Verité e o Vérix.</span></li>
           <li><strong>Selo de Colecionador</strong><span>Fica guardado neste aparelho, como prova de que o pôster passou por aqui.</span></li>
         </ul>
@@ -755,6 +755,60 @@
                 <button type="button" class="mt-btn mt-btn-ghost" data-pp-share>Compartilhar</button>
               </div>
               <p class="mt-share-msg" data-pp-msg aria-live="polite" hidden></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-pp-wrap" id="meu-frasco">
+          <h3 class="mt-vh">Meu Frasco</h3>
+          <p class="mt-vlead">Quanto tempo o seu perfume dura, e até quando ele fica bom depois de aberto? Preencha e veja. São estimativas de guias de beleza, não uma garantia: vale sempre o que estiver escrito na embalagem. O que você digitar fica só neste aparelho.</p>
+          <div class="mt-fr" data-fr>
+            <div class="mt-fr-form">
+              <label class="mt-field"><span>Tamanho do frasco (ml)</span><input type="number" inputmode="decimal" min="5" max="500" step="any" value="50" data-fr-ml></label>
+              <div class="mt-fr-chips" role="group" aria-label="Tamanhos comuns de frasco">
+                <button type="button" class="mt-fr-chip" data-fr-chip="30" aria-pressed="false">30 ml</button>
+                <button type="button" class="mt-fr-chip" data-fr-chip="50" aria-pressed="true">50 ml</button>
+                <button type="button" class="mt-fr-chip" data-fr-chip="100" aria-pressed="false">100 ml</button>
+                <button type="button" class="mt-fr-chip" data-fr-chip="150" aria-pressed="false">150 ml</button>
+              </div>
+              <div class="mt-fr-r">
+                <label class="mt-range-l" for="fr-dia">Borrifadas por dia: <output for="fr-dia" data-fr-dia-out>3</output></label>
+                <input class="mt-range" type="range" id="fr-dia" min="1" max="10" value="3" data-fr-dia>
+              </div>
+              <label class="mt-field"><span>Quando você abriu o frasco (opcional)</span><input type="date" min="2000-01-01" max="2100-12-31" data-fr-data></label>
+              <div class="mt-btns">
+                <button type="button" class="mt-btn" data-fr-ics disabled aria-describedby="fr-hint">Baixar lembretes (calendário)</button>
+                <button type="button" class="mt-btn mt-btn-ghost" data-fr-clear>Limpar</button>
+              </div>
+              <p class="mt-fr-hint" id="fr-hint" data-fr-hint>Escolha a data em que abriu o frasco para baixar os lembretes.</p>
+              <p class="mt-share-msg" data-fr-msg aria-live="polite" hidden></p>
+            </div>
+            <div class="mt-fr-side">
+              <div class="mt-fr-res" role="status" data-fr-res>
+                <p class="mt-fr-k">Este frasco dura</p>
+                <p class="mt-fr-big" data-fr-big>cerca de 5 meses</p>
+                <p class="mt-fr-sub" data-fr-sub></p>
+                <p class="mt-fr-verdict" data-fr-verdict></p>
+                <ul class="mt-fr-dates" data-fr-dates></ul>
+              </div>
+              <div class="mt-fr-tips">
+                <div>
+                  <h4>Sinais de que estragou</h4>
+                  <ul>
+                    <li>Cheiro de vinagre, de álcool puro ou de ranço.</li>
+                    <li>A cor mudou.</li>
+                    <li>Se o cheiro mudou, não passe na pele: pode irritar.</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4>Para durar mais</h4>
+                  <ul>
+                    <li>Guarde na caixa, bem fechado, num armário longe da janela.</li>
+                    <li>Evite o banheiro: vapor e calor estragam mais rápido.</li>
+                    <li>Tampe bem depois de usar. Geladeira não é preciso.</li>
+                  </ul>
+                </div>
+              </div>
             </div>
           </div>
         </div>
