@@ -359,6 +359,8 @@
       if (qr && win.MutationObserver) {
         new MutationObserver(function () { if (!qr.hidden) cheer(); }).observe(qr, { attributes: true, attributeFilter: ['hidden'] });
       }
+      /* Passaporte do Nariz: ganhou um selo (passaporte.js avisa) -> ele comemora */
+      doc.addEventListener('verite:selo', function () { cheer(); });
       /* ele sai de cena onde cobriria texto: no banner da home (título embaixo à
          esquerda) e no rodapé (linha de direitos autorais) */
       var away = { hero: false, foot: false };

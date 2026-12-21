@@ -7,6 +7,8 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Passaporte do Nariz: pede o selo (passaporte.js cuida do resto; sem ele não acontece nada) */
+  function P(id) { if (window.VeritePassaporte) window.VeritePassaporte.earn(id); }
 
   var KEYS = ['avicena', 'guerlain', 'coty', 'beaux'];
   var NAMES = { avicena: 'Avicena', guerlain: 'Aimé Guerlain', coty: 'François Coty', beaux: 'Ernest Beaux' };
@@ -165,7 +167,7 @@
     }
     function tick() {
       level = Math.min(1, level + ((heat - 50) / 50) * 0.02);
-      if (level >= 1) { full = true; }
+      if (level >= 1) { full = true; P('destilador'); }
       paint();
     }
     function animateTo(target, ms) {
@@ -206,6 +208,7 @@
       var n = sel.filter(function (c) { return c.getAttribute('data-kind') === 'n'; }).length;
       var s = sel.length - n;
       cn.textContent = n; cs.textContent = s;
+      if (n >= 2 && s >= 2) P('acorde');
       var tot = n + s || 1;
       bn.style.width = (n / tot * 100) + '%'; bs.style.width = (s / tot * 100) + '%';
       if (!sel.length) { bn.style.width = '50%'; bs.style.width = '50%'; }
@@ -236,6 +239,7 @@
       var chy = t === 'bergamota' && (b === 'musgo' || b === 'labdano');
       tri.classList.toggle('is-chypre', !!(t && m && b && chy));
       if (!t || !m || !b) { res.textContent = 'Escolha um ingrediente em cada andar.'; return; }
+      if (chy) P('chipre');
       if (chy) res.textContent = 'Isso é um chipre! Frescor de bergamota por cima e um fundo escuro de ' + (b === 'musgo' ? 'musgo de carvalho' : 'resina') + ': o desenho que Coty popularizou com o Chypre.';
       else if (b === 'baunilha') res.textContent = 'Um perfume doce e envolvente, de fundo baunilhado. Bonito, mas não é um chipre. Para o chipre clássico, tente bergamota no topo e musgo de carvalho ou lábdano no fundo.';
       else res.textContent = 'Fica leve e luminoso, mas ainda não é um chipre. Para chegar lá, tente bergamota no topo e musgo de carvalho ou lábdano no fundo.';
@@ -266,6 +270,7 @@
       var v = +range.value; out.textContent = v + '%';
       var lv = LEVELS[0]; LEVELS.forEach(function (l) { if (v >= l[0]) lv = l; });
       nameEl.textContent = lv[1]; res.innerHTML = lv[2];
+      if (v >= 75) P('aldeidos');
       var show = Math.round(v / 100 * N);
       bub.forEach(function (c, i) { c.style.display = i < show ? '' : 'none'; });
     }
@@ -304,6 +309,7 @@
       var c = {}; ans.forEach(function (k) { c[k] = (c[k] || 0) + 1; });
       var best = ans[0]; KEYS.forEach(function (k) { if ((c[k] || 0) > (c[best] || 0)) best = k; });
       bar.style.setProperty('--qp', '100%');
+      P('mestre');
       qbox.hidden = true; resBox.hidden = false;
       resBox.innerHTML = '<div class="mt-res-arch"><img src="assets/img/mestres/' + best + '.webp" width="552" height="860" alt="Retrato de ' + NAMES[best] + '"/></div>' +
         '<p class="mt-qn">Seu mestre é</p><h3 class="mt-res-t">Você é um <em>' + NAMES[best] + '</em></h3><p class="mt-res-p">' + R[best] + '</p>' +
@@ -315,6 +321,19 @@
       $('[data-again]', resBox).addEventListener('click', function () { step = 0; ans = []; ask(); });
     }
     ask();
+  })();
+
+  /* ======================= LENDA OU FATO? (selo do passaporte) =======================
+     Abrir 3 cartões de qualquer aba "Lenda ou fato?". Os Bastidores do cofre não contam. */
+  (function () {
+    var opened = [];
+    document.addEventListener('toggle', function (e) {
+      var d = e.target;
+      if (!d || !d.open || !d.classList || !d.classList.contains('mt-fact')) return;
+      if (!d.closest('[id^="sp-"][id$="-d"]')) return;
+      if (opened.indexOf(d) < 0) opened.push(d);
+      if (opened.length >= 3) P('lenda');
+    }, true);
   })();
 
   /* ======================= COMPARTILHAR ======================= */
@@ -395,6 +414,14 @@
     if (document.readyState === 'complete') irAoCofre(); else window.addEventListener('load', irAoCofre);
   }
 
+  if (location.hash === '#passaporte' && (param || stored)) {
+    var irAoPassaporte = function () {
+      var t = $('#passaporte');
+      if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.pageYOffset - 90, behavior: 'instant' });
+    };
+    if (document.readyState === 'complete') irAoPassaporte(); else window.addEventListener('load', irAoPassaporte);
+  }
+
   /* ---------- montagem do cofre aberto ---------- */
   function setup() {
     /* abas dos bastidores */
@@ -419,6 +446,170 @@
       });
     }
     signature();
+    passport();
+    wallpapers();
+  }
+
+  /* ---------- Passaporte do Nariz: selos + cartão "Nariz Verité" ----------
+     Os selos vêm de passaporte.js (localStorage, só neste aparelho). Aqui a gente
+     mostra os 8 selos, o nível e desenha o cartão em canvas para baixar/compartilhar. */
+  function passport() {
+    var VP = window.VeritePassaporte, box = $('[data-pp]');
+    if (!VP || !box) return;
+    var grid = $('[data-pp-grid]', box), lvEl = $('[data-pp-level]', box), cnt = $('[data-pp-count]', box), bar = $('[data-pp-bar]', box);
+    var canvas = $('[data-pp-canvas]', box), ctx = canvas.getContext('2d');
+    var nameIn = $('[data-pp-name]', box), msgEl = $('[data-pp-msg]', box), resetB = $('[data-pp-reset]', box);
+    var NS = 'http://www.w3.org/2000/svg', total = VP.stamps.length, tiles = {}, emblem = null;
+
+    VP.stamps.forEach(function (s) {
+      var li = document.createElement('li'); li.className = 'mt-stamp';
+      var ico = document.createElement('span'); ico.className = 'mt-stamp-ico'; ico.setAttribute('aria-hidden', 'true');
+      var svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '1.7'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+      var path = document.createElementNS(NS, 'path'); path.setAttribute('d', s.icon); svg.appendChild(path); ico.appendChild(svg);
+      var nm = document.createElement('strong'); nm.textContent = s.name;
+      var st = document.createElement('span'); st.className = 'mt-stamp-s';
+      li.appendChild(ico); li.appendChild(nm); li.appendChild(st);
+      grid.appendChild(li); tiles[s.id] = { li: li, st: st };
+    });
+
+    function fmt(t) { try { return new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); } catch (e) { return ''; } }
+    function spaced(text, cx, y, sp) {
+      var chars = text.split(''), w = -sp, x;
+      chars.forEach(function (ch) { w += ctx.measureText(ch).width + sp; });
+      x = cx - w / 2; ctx.textAlign = 'left';
+      chars.forEach(function (ch) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; });
+    }
+
+    function draw() {
+      var W = canvas.width, H = canvas.height, got = VP.get(), n = VP.count(), lv = VP.level(n);
+      var name = (nameIn.value || '').trim() || 'Colecionador';
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0a0908'; ctx.fillRect(0, 0, W, H);
+      var g = ctx.createRadialGradient(W / 2, 760, 40, W / 2, 760, 900);
+      g.addColorStop(0, 'rgba(160,104,44,.45)'); g.addColorStop(1, 'rgba(160,104,44,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      var g2 = ctx.createRadialGradient(W / 2, 0, 20, W / 2, 0, 560);
+      g2.addColorStop(0, 'rgba(236,196,120,.28)'); g2.addColorStop(1, 'rgba(236,196,120,0)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+      var seed = 11; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+      for (var i = 0; i < 90; i++) {
+        ctx.fillStyle = 'rgba(240,206,140,' + (0.1 + rnd() * 0.3).toFixed(2) + ')';
+        ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H, 0.8 + rnd() * 2.2, 0, 6.2832); ctx.fill();
+      }
+      ctx.strokeStyle = '#8a6a37'; ctx.lineWidth = 2; ctx.strokeRect(36, 36, W - 72, H - 72);
+      ctx.strokeStyle = 'rgba(177,138,79,.35)'; ctx.lineWidth = 1.5; ctx.strokeRect(50, 50, W - 100, H - 100);
+      [[36, 36], [W - 36, 36], [36, H - 36], [W - 36, H - 36]].forEach(function (p) {
+        ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#0a0908'; ctx.strokeStyle = '#b18a4f'; ctx.lineWidth = 2;
+        ctx.fillRect(-9, -9, 18, 18); ctx.strokeRect(-9, -9, 18, 18); ctx.restore();
+      });
+      if (emblem) { var eh = 92, ew = eh * emblem.width / emblem.height; ctx.drawImage(emblem, W / 2 - ew / 2, 84, ew, eh); }
+      ctx.fillStyle = '#b18a4f'; ctx.font = '400 21px Jost, sans-serif'; spaced('PASSAPORTE DO NARIZ', W / 2, 232, 9);
+      // nome
+      var size = 112; ctx.fillStyle = '#f4ecda';
+      do { ctx.font = '600 ' + size + 'px "Cormorant Garamond", Georgia, serif'; size -= 4; } while (ctx.measureText(name).width > 860 && size > 40);
+      ctx.textAlign = 'center'; ctx.fillText(name, W / 2, 346);
+      ctx.fillStyle = '#d9bd85'; ctx.font = 'italic 500 50px "Cormorant Garamond", Georgia, serif'; ctx.fillText(lv.name, W / 2, 420);
+      var lg = ctx.createLinearGradient(W / 2 - 220, 0, W / 2 + 220, 0);
+      lg.addColorStop(0, 'rgba(177,138,79,0)'); lg.addColorStop(.5, '#d9bd85'); lg.addColorStop(1, 'rgba(177,138,79,0)');
+      ctx.fillStyle = lg; ctx.fillRect(W / 2 - 220, 458, 440, 2);
+      ctx.save(); ctx.translate(W / 2, 459); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#d9bd85'; ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+      ctx.fillStyle = '#e6ddc8'; ctx.font = '400 26px Jost, sans-serif'; ctx.fillText(n + ' de ' + total + ' selos', W / 2, 514);
+      // selos: 4 colunas x 2 linhas
+      var cols = 4, cw = 224, x0 = (W - cols * cw) / 2, sc = 3.9;
+      VP.stamps.forEach(function (s, k) {
+        var cx = x0 + (k % cols) * cw + cw / 2, cy = 640 + Math.floor(k / cols) * 300, on = !!got[s.id];
+        ctx.save();
+        if (on) {
+          var gr = ctx.createLinearGradient(cx - 80, cy - 80, cx + 80, cy + 80);
+          gr.addColorStop(0, '#f3dca3'); gr.addColorStop(.5, '#b18a4f'); gr.addColorStop(1, '#8a6a37');
+          ctx.shadowColor = 'rgba(217,189,133,.45)'; ctx.shadowBlur = 26;
+          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, 82, 0, 6.2832); ctx.fill(); ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(255,240,200,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 70, 0, 6.2832); ctx.stroke();
+          ctx.strokeStyle = '#1a1408';
+        } else {
+          ctx.setLineDash([7, 9]); ctx.strokeStyle = 'rgba(177,138,79,.5)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cx, cy, 80, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(217,189,133,.3)';
+        }
+        ctx.translate(cx - 12 * sc, cy - 12 * sc); ctx.scale(sc, sc);
+        ctx.lineWidth = 1.7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(new Path2D(s.icon));
+        ctx.restore();
+        ctx.textAlign = 'center'; ctx.fillStyle = on ? '#e6ddc8' : '#756e5d'; ctx.font = '400 23px Jost, sans-serif';
+        ctx.fillText(s.short, cx, cy + 128);
+      });
+      ctx.fillStyle = '#e9dfc7'; ctx.font = 'italic 500 38px "Cormorant Garamond", Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillText(lv.line, W / 2, 1160);
+      ctx.fillStyle = '#8f8772'; ctx.font = '300 19px Jost, sans-serif'; ctx.fillText('Brincadeira da Verité. Não vale desconto nem prêmio.', W / 2, 1238);
+      ctx.fillStyle = '#d9bd85'; ctx.font = '600 30px "Cormorant Garamond", Georgia, serif'; ctx.fillText('veriteperfumes.com.br/mestres', W / 2, 1288);
+    }
+
+    function refresh() {
+      var got = VP.get(), n = VP.count(), lv = VP.level(n);
+      VP.stamps.forEach(function (s) {
+        var t = tiles[s.id], on = !!got[s.id];
+        t.li.classList.toggle('is-on', on);
+        t.st.textContent = on ? 'Conquistado em ' + fmt(got[s.id]) : 'Como ganhar: ' + s.hint;
+      });
+      lvEl.textContent = lv.name; cnt.textContent = n + ' de ' + total + ' selos';
+      bar.style.setProperty('--p', (n / total * 100) + '%'); bar.setAttribute('aria-valuenow', String(n));
+      draw();
+    }
+
+    VP.onChange(function (kind, id) {
+      refresh();
+      if (kind === 'earn' && tiles[id]) {
+        var li = tiles[id].li; li.classList.add('is-new');
+        setTimeout(function () { li.classList.remove('is-new'); }, 1600);
+      }
+    });
+
+    var fontsOk = document.fonts && document.fonts.load ? Promise.all([
+      document.fonts.load('600 40px "Cormorant Garamond"'), document.fonts.load('italic 500 40px "Cormorant Garamond"'),
+      document.fonts.load('400 20px Jost'), document.fonts.load('300 20px Jost')
+    ]).catch(function () {}) : Promise.resolve();
+    var im = new Image(); im.onload = function () { emblem = im; fontsOk.then(draw); }; im.src = 'assets/img/verite-emblem.webp';
+    fontsOk.then(draw);
+    refresh();
+    nameIn.addEventListener('input', draw);
+
+    function say(t) { msgEl.textContent = t; msgEl.hidden = false; clearTimeout(say.t); say.t = setTimeout(function () { msgEl.hidden = true; }, 4500); }
+    function slug() { return ((nameIn.value || 'colecionador').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) || 'colecionador'; }
+    function blob(cb) { draw(); canvas.toBlob(cb, 'image/png'); }
+    function save(b) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'nariz-verite-' + slug() + '.png';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    }
+    $('[data-pp-dl]', box).addEventListener('click', function () { blob(function (b) { if (b) { save(b); say('Cartão baixado! Procure na pasta de downloads.'); } }); });
+    $('[data-pp-share]', box).addEventListener('click', function () {
+      blob(function (b) {
+        if (!b) return;
+        var f = new File([b], 'nariz-verite.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) {
+          navigator.share({ files: [f], title: 'Passaporte do Nariz', text: 'Olha o meu Passaporte do Nariz, da Verité!' }).catch(function () {});
+        } else { save(b); say('Este aparelho não compartilha imagem direto, então baixei o cartão para você.'); }
+      });
+    });
+    var armed = 0;
+    resetB.addEventListener('click', function () {
+      if (!armed) {
+        resetB.textContent = 'Tem certeza? Toque de novo para zerar';
+        armed = setTimeout(function () { armed = 0; resetB.textContent = 'Zerar os selos deste aparelho'; }, 4000);
+        return;
+      }
+      clearTimeout(armed); armed = 0; resetB.textContent = 'Zerar os selos deste aparelho';
+      VP.reset(); say('Selos zerados neste aparelho.');
+    });
+  }
+
+  /* ---------- Papéis de parede: só confirma o clique (o download é um link comum) ---------- */
+  function wallpapers() {
+    var list = $('[data-wall]'); if (!list) return;
+    list.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[download]'); if (!a) return;
+      var m = $('[data-wall-msg]'); if (!m) return;
+      m.textContent = 'Pronto! Se a imagem abrir em vez de baixar, segure o dedo sobre ela e escolha salvar.'; m.hidden = false;
+      clearTimeout(wallpapers.t); wallpapers.t = setTimeout(function () { m.hidden = true; }, 6000);
+    });
   }
 
   /* ---------- Assinatura do Mestre: cartão desenhado em canvas ---------- */
