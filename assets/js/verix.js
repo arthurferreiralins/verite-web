@@ -76,6 +76,10 @@
       [/cofre/, 'Tem o pôster? Escaneie e libere o Cofre do Colecionador.'],
       [/inspirados por quem ousou/, 'Quem ousou primeiro abriu o caminho.']
     ],
+    central: [
+      [/como podemos ajudar/, 'Oi! Me conta o que você procura que eu ajudo a achar. ✦'],
+      [/fale com a equipe/, 'Não achou? A equipe atende pelo WhatsApp. É só montar a mensagem aqui.']
+    ],
     guia: [
       [/seis jeitos de sentir/, 'Perfume também se aprende. Vem comigo.'],
       [/eau de parfum ou eau de toilette/, 'Essa dúvida é clássica! A resposta está logo abaixo.'],
@@ -95,6 +99,7 @@
     if (/\/sobre$/.test(p)) return 'sobre';
     if (/\/mestres-do-perfume$/.test(p)) return 'mestres';
     if (/\/guia-de-fragrancias$/.test(p)) return 'guia';
+    if (/\/central$/.test(p)) return 'central';
     return '';
   }
   function said(list) {

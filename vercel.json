@@ -4,7 +4,8 @@
     { "source": "/painel/app", "destination": "/api/painel" },
     { "source": "/clube", "destination": "/clube/index.html" },
     { "source": "/plano-conteudo", "destination": "/plano-conteudo/index.html" },
-    { "source": "/mestres", "destination": "/mestres-do-perfume.html" }
+    { "source": "/mestres", "destination": "/mestres-do-perfume.html" },
+    { "source": "/central", "destination": "/central.html" }
   ],
   "redirects": [
     {

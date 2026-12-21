@@ -1,0 +1,78 @@
+/* =====================================================================
+   CENTRAL VERITÉ  (central.html)
+   Só esta página liga este arquivo. Reaproveita os tokens do site
+   (--gold, --sec-line, .faq-*, .field, .contact-list…); aqui só entra o
+   que a Central tem de próprio: busca, assuntos, contagem e cartão de
+   mensagem. Nada aqui mexe em outras páginas.
+   ===================================================================== */
+
+.central-hero{ padding-bottom:clamp(1.6rem, 3vw, 2.4rem); }
+.central-hero h1{ margin:.2rem 0 .9rem; }
+.central-lead{ max-width:62ch; margin:0 0 1.8rem; color:var(--sec-fg-soft); line-height:1.65; }
+
+/* ---- busca ---- */
+.central-search{ display:flex; gap:.7rem; max-width:720px; margin:0 0 1.4rem; }
+.central-search input{
+  flex:1 1 auto; min-width:0; min-height:3.2rem; padding:0 1.1rem;
+  font:inherit; font-size:1rem; color:var(--sec-fg);
+  background:rgba(255,255,255,.7); border:1px solid var(--sec-line); border-radius:2px;
+  outline:none; transition:border-color .25s ease, box-shadow .25s ease;
+}
+.central-search input::placeholder{ color:var(--sec-fg-soft); opacity:.75; }
+.central-search input:focus{ border-color:var(--gold); box-shadow:0 0 0 3px rgba(177,138,79,.18); }
+.central-search .btn{ flex:none; min-height:3.2rem; }
+
+/* ---- assuntos ---- */
+.central-topics{ display:flex; flex-wrap:wrap; gap:.55rem; }
+.central-chip{
+  appearance:none; cursor:pointer; font:inherit; font-size:.82rem; letter-spacing:.04em;
+  padding:.55rem 1rem; min-height:2.4rem; border-radius:999px;
+  color:var(--sec-fg); background:transparent; border:1px solid var(--sec-line);
+  transition:background .25s ease, color .25s ease, border-color .25s ease;
+}
+.central-chip:hover{ border-color:var(--gold); }
+.central-chip:focus-visible{ outline:2px solid var(--gold); outline-offset:3px; }
+.central-chip[aria-pressed="true"]{ background:var(--black); color:var(--gold-light); border-color:var(--black); }
+
+/* ---- respostas ---- */
+.central-respostas .faq-list{ margin-top:1rem; }
+.central-count{ max-width:760px; margin:0 auto; font-size:.78rem; letter-spacing:.12em; text-transform:uppercase; color:var(--sec-fg-soft); min-height:1.2em; }
+.central-respostas .faq-panel-inner ul{ margin:.2rem 0 .8rem; padding-left:1.2rem; }
+.central-respostas .faq-panel-inner li{ margin:.35rem 0; line-height:1.6; }
+.central-respostas .faq-panel-inner a{ color:var(--gold-ink); text-underline-offset:3px; }
+.central-respostas .faq-panel-inner a:hover{ color:var(--gold-deep); }
+.central-respostas .faq-item[hidden]{ display:none; }
+
+.central-vazio{ max-width:760px; margin:2.4rem auto 0; padding:1.8rem 1.6rem; text-align:center;
+  border:1px dashed var(--sec-line); background:rgba(255,255,255,.45); }
+.central-vazio[hidden]{ display:none; }
+.central-vazio-titulo{ font-family:var(--font-display); font-size:1.35rem; margin:0 0 .5rem; color:var(--sec-fg); }
+.central-vazio p{ margin:.4rem 0; color:var(--sec-fg-soft); }
+.central-vazio .btn{ margin-top:.6rem; }
+
+/* ---- fale com a equipe ---- */
+.central-equipe h2{ margin:.2rem 0 .9rem; }
+.central-grid{ display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:clamp(1.2rem, 3vw, 2.2rem); align-items:start; }
+.central-card{ padding:clamp(1.3rem, 3vw, 2rem); border:1px solid var(--sec-line); background:rgba(255,255,255,.6); }
+.central-card.stack-form{ max-width:none; margin:0; }
+.central-card h3{ margin:0 0 .2rem; font-family:var(--font-display); font-size:1.35rem; }
+.central-canais .contact-list{ margin-top:1rem; }
+.central-opc{ text-transform:none; letter-spacing:.02em; opacity:.8; }
+.central-card .field select{
+  width:100%; border:none; background:transparent; padding:.5rem 0 .8rem; font:inherit; font-size:1rem;
+  color:inherit; outline:none; cursor:pointer;
+}
+.central-card .field select:focus-visible,
+.central-card .field input:focus-visible,
+.central-card .field textarea:focus-visible{ outline:2px solid var(--gold); outline-offset:3px; }
+.central-card .field[hidden]{ display:none; }
+.central-nota{ margin:0; font-size:.78rem; color:var(--sec-fg-soft); text-align:center; }
+
+@media (max-width:760px){
+  .central-grid{ grid-template-columns:1fr; }
+  .central-search{ flex-direction:column; }
+  .central-search .btn{ width:100%; }
+}
+@media (prefers-reduced-motion:reduce){
+  .central-search input, .central-chip{ transition:none; }
+}
