@@ -459,7 +459,8 @@
     var grid = $('[data-pp-grid]', box), lvEl = $('[data-pp-level]', box), cnt = $('[data-pp-count]', box), bar = $('[data-pp-bar]', box);
     var canvas = $('[data-pp-canvas]', box), ctx = canvas.getContext('2d');
     var nameIn = $('[data-pp-name]', box), msgEl = $('[data-pp-msg]', box), resetB = $('[data-pp-reset]', box);
-    var NS = 'http://www.w3.org/2000/svg', total = VP.stamps.length, tiles = {}, emblem = null;
+    var sayEl = $('[data-pp-say-t]', box);
+    var NS = 'http://www.w3.org/2000/svg', total = VP.stamps.length, tiles = {}, emblem = null, vx = null;
 
     VP.stamps.forEach(function (s) {
       var li = document.createElement('li'); li.className = 'mt-stamp';
@@ -480,6 +481,21 @@
       chars.forEach(function (ch) { w += ctx.measureText(ch).width + sp; });
       x = cx - w / 2; ctx.textAlign = 'left';
       chars.forEach(function (ch) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; });
+    }
+
+    function wrapText(text, maxW) {
+      var words = text.split(' '), lines = [], cur = '';
+      words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+      if (cur) lines.push(cur); return lines;
+    }
+    /* o que o Vérix diz no balão: mostra o próximo selo que falta e a dica de como ganhar */
+    function vxSay(n, got) {
+      if (n >= total) return 'Nariz Verité! Você explorou tudo. ✦';
+      var next = null;
+      VP.stamps.some(function (s) { if (!got[s.id]) { next = s; return true; } return false; });
+      if (n === 0) return 'Oi! Eu sou o Vérix. Vamos ganhar o primeiro selo? ' + next.hint;
+      var f = total - n;
+      return 'Boa! ' + (f === 1 ? 'Falta 1' : 'Faltam ' + f) + '. Próximo: “' + next.name + '”. ' + next.hint;
     }
 
     function draw() {
@@ -515,31 +531,34 @@
       ctx.save(); ctx.translate(W / 2, 459); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#d9bd85'; ctx.fillRect(-6, -6, 12, 12); ctx.restore();
       ctx.fillStyle = '#e6ddc8'; ctx.font = '400 26px Jost, sans-serif'; ctx.fillText(n + ' de ' + total + ' selos', W / 2, 514);
       // selos: 4 colunas x 2 linhas
-      var cols = 4, cw = 224, x0 = (W - cols * cw) / 2, sc = 3.9;
+      var cols = 4, cw = 224, x0 = (W - cols * cw) / 2, sc = 3.4;
       VP.stamps.forEach(function (s, k) {
-        var cx = x0 + (k % cols) * cw + cw / 2, cy = 640 + Math.floor(k / cols) * 300, on = !!got[s.id];
+        var cx = x0 + (k % cols) * cw + cw / 2, cy = 628 + Math.floor(k / cols) * 250, on = !!got[s.id];
         ctx.save();
         if (on) {
-          var gr = ctx.createLinearGradient(cx - 80, cy - 80, cx + 80, cy + 80);
+          var gr = ctx.createLinearGradient(cx - 72, cy - 72, cx + 72, cy + 72);
           gr.addColorStop(0, '#f3dca3'); gr.addColorStop(.5, '#b18a4f'); gr.addColorStop(1, '#8a6a37');
           ctx.shadowColor = 'rgba(217,189,133,.45)'; ctx.shadowBlur = 26;
-          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, 82, 0, 6.2832); ctx.fill(); ctx.shadowBlur = 0;
-          ctx.strokeStyle = 'rgba(255,240,200,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 70, 0, 6.2832); ctx.stroke();
+          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, 72, 0, 6.2832); ctx.fill(); ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(255,240,200,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 61, 0, 6.2832); ctx.stroke();
           ctx.strokeStyle = '#1a1408';
         } else {
           ctx.setLineDash([7, 9]); ctx.strokeStyle = 'rgba(177,138,79,.5)'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(cx, cy, 80, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(cx, cy, 70, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
           ctx.strokeStyle = 'rgba(217,189,133,.3)';
         }
         ctx.translate(cx - 12 * sc, cy - 12 * sc); ctx.scale(sc, sc);
         ctx.lineWidth = 1.7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(new Path2D(s.icon));
         ctx.restore();
         ctx.textAlign = 'center'; ctx.fillStyle = on ? '#e6ddc8' : '#756e5d'; ctx.font = '400 23px Jost, sans-serif';
-        ctx.fillText(s.short, cx, cy + 128);
+        ctx.fillText(s.short, cx, cy + 112);
       });
-      ctx.fillStyle = '#e9dfc7'; ctx.font = 'italic 500 38px "Cormorant Garamond", Georgia, serif'; ctx.textAlign = 'center';
-      ctx.fillText(lv.line, W / 2, 1160);
-      ctx.fillStyle = '#8f8772'; ctx.font = '300 19px Jost, sans-serif'; ctx.fillText('Brincadeira da Verité. Não vale desconto nem prêmio.', W / 2, 1238);
+      // Vérix (busto) à esquerda e a frase do nível à direita
+      if (vx) { var vw = 360, vh = vw * vx.height / vx.width; ctx.drawImage(vx, 56, 1262 - vh, vw, vh); }
+      ctx.fillStyle = '#e9dfc7'; ctx.font = 'italic 500 40px "Cormorant Garamond", Georgia, serif'; ctx.textAlign = 'left';
+      wrapText(lv.line, 560).slice(0, 3).forEach(function (ln, j) { ctx.fillText(ln, 430, 1100 + j * 48); });
+      ctx.fillStyle = '#8f8772'; ctx.font = '300 19px Jost, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Brincadeira da Verité. Não vale desconto nem prêmio.', W / 2 + 120, 1246);
       ctx.fillStyle = '#d9bd85'; ctx.font = '600 30px "Cormorant Garamond", Georgia, serif'; ctx.fillText('veriteperfumes.com.br/mestres', W / 2, 1288);
     }
 
@@ -551,6 +570,7 @@
         t.st.textContent = on ? 'Conquistado em ' + fmt(got[s.id]) : 'Como ganhar: ' + s.hint;
       });
       lvEl.textContent = lv.name; cnt.textContent = n + ' de ' + total + ' selos';
+      var sayNow = vxSay(n, got); if (sayEl && sayEl.textContent !== sayNow) sayEl.textContent = sayNow;
       bar.style.setProperty('--p', (n / total * 100) + '%'); bar.setAttribute('aria-valuenow', String(n));
       draw();
     }
@@ -568,6 +588,7 @@
       document.fonts.load('400 20px Jost'), document.fonts.load('300 20px Jost')
     ]).catch(function () {}) : Promise.resolve();
     var im = new Image(); im.onload = function () { emblem = im; fontsOk.then(draw); }; im.src = 'assets/img/verite-emblem.webp';
+    var vim = new Image(); vim.onload = function () { vx = vim; fontsOk.then(draw); }; vim.src = 'assets/img/verix-busto.webp';
     fontsOk.then(draw);
     refresh();
     nameIn.addEventListener('input', draw);

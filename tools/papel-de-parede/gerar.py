@@ -3,21 +3,27 @@
 
 Uso:  python tools/papel-de-parede/gerar.py
 Saída em assets/img/papel-de-parede/:
-  verite-ouro.jpg / verite-marmore.jpg / verite-essencia.jpg   (1170x2532, para baixar)
+  verite-ouro.jpg / verite-marmore.jpg / verite-essencia.jpg / verite-verix.jpg
+                                                               (1170x2532, para baixar)
   *-mini.webp                                                  (240x519, prévia na página)
 
 Só usa a marca oficial que já está no site (assets/img/verite-logo-full.webp e
 verite-emblem.webp) e as fontes do site (Cormorant Garamond). Sem retratos nem
-fotos de terceiros, sem o Vérix. A pasta tools/ não vai para o ar (.vercelignore).
+fotos de terceiros. O de nome "verix" usa só o BUSTO do Vérix (da cabeça à barriga, sem
+as pernas nem os tênis), recortado por tools/verix/busto.py a partir da arte original.
+A pasta tools/ não vai para o ar (.vercelignore).
 Precisa de: numpy, opencv-python, Pillow, playwright e o Chrome instalado.
 """
 import base64, pathlib, tempfile
+import sys
 import cv2
 import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "verix"))
+import busto  # noqa: E402
 OUT = ROOT / "assets" / "img" / "papel-de-parede"
 OUT.mkdir(parents=True, exist_ok=True)
 W, H = 1170, 2532
@@ -68,6 +74,29 @@ def bg_ouro():
         a = .12 + rng.random() * .4
         cv2.circle(img, (int(x), int(y)), int(round(r)), tuple(float(c) * a for c in GOLD), -1, cv2.LINE_AA)
     return finish(img, rng)
+
+
+def bg_verix():
+    """Brilho dourado atrás do Vérix + poeira; o busto sobe da parte de baixo."""
+    rng = np.random.default_rng(33)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    img = np.zeros((H, W, 3), np.float32); img[:] = (10, 9, 8)
+    glow = np.exp(-(((xx - W * .56) / (W * .66)) ** 2 + ((yy - H * .78) / (H * .21)) ** 2))
+    img += glow[..., None] * np.array([150, 98, 42], np.float32) * .62
+    top = np.exp(-(((xx - W / 2) / (W * .7)) ** 2 + (yy / (H * .14)) ** 2))
+    img += top[..., None] * np.array([120, 90, 45], np.float32) * .22
+    for _ in range(150):
+        x, y = rng.random() * W, rng.random() * H; r = .8 + rng.random() * 2.2
+        a = .12 + rng.random() * .4
+        cv2.circle(img, (int(x), int(y)), int(round(r)), tuple(float(c) * a for c in GOLD), -1, cv2.LINE_AA)
+    b = busto.busto_rgba()
+    bw = W; bh = round(b.height * bw / b.width)
+    b = b.resize((bw, bh), Image.LANCZOS)
+    arr = np.asarray(b).astype(np.float32)
+    y0 = H - bh - 40
+    a = arr[..., 3:4] / 255.0
+    img[y0:y0 + bh] = img[y0:y0 + bh] * (1 - a) + arr[..., :3] * a
+    return finish(img, rng, vig=0.42)
 
 
 def bg_marmore():
@@ -145,6 +174,12 @@ HTML = {
 <div class=bg></div>
 <img class=c src="%(emb)s" style="top:2140px;left:515px;width:140px;opacity:.9;filter:drop-shadow(0 0 22px rgba(0,0,0,.7))">
 """,
+    "verix": """
+<div class=bg></div><div class=fr></div>
+<i class=dm style="left:36px;top:36px"></i><i class=dm style="right:36px;top:36px"></i><i class=dm style="left:36px;bottom:36px"></i><i class=dm style="right:36px;bottom:36px"></i>
+<img class=c src="%(logo)s" style="top:760px;left:345px;width:480px;filter:drop-shadow(0 0 40px rgba(217,189,133,.25))">
+<p class=c style="top:1370px;font:italic 500 44px 'CG';color:#d9bd85;letter-spacing:.02em">A verdade está na sua essência.</p>
+""",
     "essencia": """
 <div class=bg></div><div class=fr></div>
 <i class=dm style="left:36px;top:36px"></i><i class=dm style="right:36px;top:36px"></i><i class=dm style="left:36px;bottom:36px"></i><i class=dm style="right:36px;bottom:36px"></i>
@@ -176,7 +211,7 @@ def render(pg, name, bg_img):
 
 
 def main():
-    bgs = {"ouro": bg_ouro(), "marmore": bg_marmore(), "essencia": bg_essencia()}
+    bgs = {"ouro": bg_ouro(), "marmore": bg_marmore(), "essencia": bg_essencia(), "verix": bg_verix()}
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome")
         pg = b.new_page(viewport={"width": W, "height": H}, device_scale_factor=1)
