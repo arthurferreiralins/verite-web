@@ -398,11 +398,17 @@ html.show-fills .fill-pending::before{content:attr(data-fill);}
 /* traveling highlight along a hairline — "brilho dourado passando" */
 .hairline.sweep{position:relative; overflow:hidden;}
 .hairline.sweep::before{
-  content:""; position:absolute; top:0; left:-60%; width:60%; height:100%;
+  content:""; position:absolute; top:0; left:0; width:60%; height:100%;
   background:linear-gradient(90deg, transparent, var(--gold-light), transparent);
   animation:hairline-sweep 7s ease-in-out infinite;
+  will-change:transform;
 }
-@keyframes hairline-sweep{ 0%{left:-60%;} 55%{left:110%;} 100%{left:110%;} }
+/* Antes animava `left` (-60% -> 110% da largura do filete): propriedade que
+   obriga estilo + layout + pintura a CADA quadro, para sempre, em todas as
+   páginas — na medição era ~30% da thread principal com a página parada.
+   Com transform o movimento é o mesmo (o elemento tem 60% da largura, então
+   -60% = -100% de si mesmo e 110% = 183,333%) e roda no compositor. */
+@keyframes hairline-sweep{ 0%{transform:translateX(-100%);} 55%{transform:translateX(183.333%);} 100%{transform:translateX(183.333%);} }
 @media (prefers-reduced-motion:reduce){ .hairline.sweep::before{animation:none; display:none;} }
 
 /* .hero / .page-hero place content directly (no .wrap), so their real
