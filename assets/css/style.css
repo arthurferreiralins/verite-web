@@ -386,14 +386,22 @@ html.show-fills .fill-pending::before{content:attr(data-fill);}
 }
 @media (prefers-reduced-motion:reduce){ .mote{display:none;} }
 
+/* O degradê vive num pseudo-elemento de 220% e anda com transform (compositor).
+   Antes animava background-position, que repinta a cada quadro, sem parar
+   (~14% da thread principal com a página parada). Equivalência: a imagem de
+   220% deslocava de (0%,0%) a (100%,60%) = -1,2 x largura e -0,72 x altura do
+   elemento; em % do pseudo-elemento (2,2x) isso é -54,545% e -32,727%. */
 .ambient-wash{
-  position:absolute; inset:-15% -10%; z-index:0;
-  background:linear-gradient(120deg, rgba(177,138,79,.09), transparent 32%, rgba(177,138,79,.05) 62%, transparent 88%);
-  background-size:220% 220%;
-  animation:wash-shift 42s ease-in-out infinite;
+  position:absolute; inset:-15% -10%; z-index:0; overflow:hidden;
 }
-@keyframes wash-shift{ 0%,100%{background-position:0% 0%;} 50%{background-position:100% 60%;} }
-@media (prefers-reduced-motion:reduce){ .ambient-wash{animation:none;} }
+.ambient-wash::before{
+  content:""; position:absolute; left:0; top:0; width:220%; height:220%;
+  background:linear-gradient(120deg, rgba(177,138,79,.09), transparent 32%, rgba(177,138,79,.05) 62%, transparent 88%);
+  animation:wash-shift 42s ease-in-out infinite;
+  will-change:transform;
+}
+@keyframes wash-shift{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(-54.545%,-32.727%);} }
+@media (prefers-reduced-motion:reduce){ .ambient-wash::before{animation:none;} }
 
 /* traveling highlight along a hairline — "brilho dourado passando" */
 .hairline.sweep{position:relative; overflow:hidden;}
