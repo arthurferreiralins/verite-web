@@ -1,0 +1,58 @@
+/* Verix IA: botão e conversa. Escopo: .vxia */
+.vxia{font-family:var(--font-sans,Jost,system-ui,sans-serif); line-height:1.4}
+.vxia [hidden]{display:none!important}
+.vxia button{font:inherit; cursor:pointer}
+.vxia img{border-radius:50%; background:#0c0c0d; object-fit:cover; flex:none}
+
+.vxia-abrir{position:fixed; right:20px; bottom:88px; z-index:500; display:flex; align-items:center; gap:9px;
+  padding:5px 16px 5px 5px; border-radius:40px; border:1px solid rgba(217,189,133,.75);
+  background:#101012; color:#f1e3bf; box-shadow:0 8px 24px rgba(0,0,0,.35); font-size:14px}
+.vxia-abrir img{width:40px; height:40px}
+.vxia-convite{position:fixed; right:20px; bottom:148px; z-index:501; max-width:min(240px,calc(100vw - 40px));
+  padding:10px 14px; border-radius:16px 16px 4px 16px; border:0; background:#fff; color:#141416;
+  box-shadow:0 10px 28px rgba(0,0,0,.3); text-align:left; font-size:14px}
+
+.vxia-painel{position:fixed; right:20px; bottom:20px; z-index:9000; width:370px; height:min(600px,calc(100vh - 40px));
+  display:flex; flex-direction:column; overflow:hidden; border-radius:18px; border:1px solid rgba(217,189,133,.5);
+  background:#0f1012; color:#f3efe6; box-shadow:0 24px 60px rgba(0,0,0,.55); outline:none}
+.vxia-topo{display:flex; align-items:center; gap:10px; padding:10px 12px; background:#1b1c1f;
+  border-bottom:1px solid rgba(217,189,133,.3)}
+.vxia-topo img{width:44px; height:44px; border:1px solid #d9bd85}
+.vxia-quem{flex:1; min-width:0; display:flex; flex-direction:column}
+.vxia-quem strong{color:#f1e3bf; font-weight:600; font-size:16px}
+.vxia-quem span{color:#a9d7b0; font-size:12px}
+.vxia-acao{background:none; border:0; color:#cfc8b8; font-size:13px; padding:8px}
+.vxia-x{font-size:26px!important; line-height:1}
+
+.vxia-rolagem{flex:1; min-height:0; display:flex; flex-direction:column}
+.vxia-corpo{flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:14px 12px 6px;
+  display:flex; flex-direction:column; gap:8px}
+.vxia-msg{max-width:84%; padding:8px 11px 5px; border-radius:12px; font-size:14px; flex:none}
+.vxia-msg p{margin:0; color:inherit; font-size:inherit; white-space:pre-line; overflow-wrap:anywhere}
+.vxia-msg.ele{align-self:flex-start; background:#222327; border-top-left-radius:3px}
+.vxia-msg.eu{align-self:flex-end; background:#4a3c1c; border-top-right-radius:3px}
+.vxia-msg time{display:block; text-align:right; font-size:10px; color:#bdb6a6; margin-top:2px}
+.vxia-link{display:block; margin-top:7px; padding:7px 10px; border-radius:8px; text-align:center;
+  border:1px solid rgba(217,189,133,.6); color:#f1e3bf; text-decoration:none; font-size:13px}
+.vxia-digitando{padding:2px 14px 6px; font-size:12px; color:#bdb6a6}
+.vxia-chips{display:flex; flex-wrap:wrap; gap:6px; padding:6px 12px; max-height:118px; overflow-y:auto; flex:none}
+.vxia-chip{padding:6px 11px; border-radius:20px; border:1px solid rgba(217,189,133,.55); background:transparent;
+  color:#f1e3bf; font-size:13px!important}
+.vxia-chip:hover{background:rgba(217,189,133,.16)}
+.vxia-form{display:flex; gap:8px; padding:10px 12px; background:#1b1c1f; margin:0; flex:none}
+.vxia-form input{flex:1; min-width:0; border:1px solid #3a3b40; border-radius:22px; background:#0f1012; color:#fff;
+  padding:10px 14px; font:inherit; font-size:16px}
+.vxia-form button{width:44px; height:44px; flex:none; border-radius:50%; border:0; background:#d9bd85; color:#141416}
+.vxia :focus-visible{outline:2px solid #d9bd85; outline-offset:2px}
+
+html.vxia-aberto .vxia-abrir, html.vxia-aberto .whatsapp-float{visibility:hidden}
+
+@media (max-width:640px){
+  .vxia-abrir{right:14px; bottom:74px; padding:4px; gap:0}
+  .vxia-abrir span{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+  .vxia-abrir img{width:42px; height:42px}
+  .vxia-convite{right:14px; bottom:132px}
+  .vxia-painel{inset:0; width:auto; height:100%; height:100dvh; border:0; border-radius:0}
+  html.vxia-aberto, html.vxia-aberto body{overflow:hidden}
+}
+@media print{ .vxia{display:none} }

@@ -1,0 +1,414 @@
+/* =====================================================================
+   VERIX IA: conversa com o mascote (estilo mensageiro).
+   - roda TODO no navegador: sem servidor, sem IA paga, sem limite de mensagens
+   - memória (nome, perfil e conversa) só no localStorage deste aparelho
+   - só afirma o que o site já publica: sem preço, prazo ou data
+   - todo texto entra por textContent (nada de HTML vindo do visitante)
+   ===================================================================== */
+(function () {
+  'use strict';
+  if (window.__verixIA) return;
+  window.__verixIA = true;
+
+  var doc = document, win = window;
+  var CS = doc.currentScript;
+  var BASE = (CS && CS.src) ? CS.src.replace(/js\/verix-ia\.js(\?.*)?$/, '') : '/assets/';
+  var FOTO = BASE + 'img/verix-ia-foto.webp';
+  var ZAP = '5581981553632';
+  var CHAVE = 'verite_verix_ia';
+  var MAX_HIST = 80;
+
+  /* ---------- memória ---------- */
+  var mem = { nome: '', perfil: null, gosto: '', hist: [] };
+  function carregar() {
+    try {
+      var m = JSON.parse(win.localStorage.getItem(CHAVE) || 'null');
+      if (m && typeof m === 'object') {
+        mem.nome = typeof m.nome === 'string' ? m.nome : '';
+        mem.gosto = typeof m.gosto === 'string' ? m.gosto : '';
+        mem.perfil = m.perfil && m.perfil.familia ? m.perfil : null;
+        mem.hist = Array.isArray(m.hist) ? m.hist.slice(-MAX_HIST) : [];
+      }
+    } catch (e) { /* sem armazenamento: segue sem memória */ }
+  }
+  function salvar() {
+    try { win.localStorage.setItem(CHAVE, JSON.stringify(mem)); } catch (e) { }
+  }
+  function lista(chave) {
+    try { var l = JSON.parse(win.localStorage.getItem(chave) || '[]'); return Array.isArray(l) ? l : []; }
+    catch (e) { return []; }
+  }
+
+  /* ---------- texto ---------- */
+  function norm(s) {
+    s = String(s || '').toLowerCase();
+    if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return ' ' + s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  }
+  function tem(t, palavras) {               /* casa o começo da palavra: "troca" pega "trocas" */
+    for (var i = 0; i < palavras.length; i++) if (t.indexOf(' ' + palavras[i]) >= 0) return true;
+    return false;
+  }
+  function exato(t, palavras) {
+    for (var i = 0; i < palavras.length; i++) if (t.indexOf(' ' + palavras[i] + ' ') >= 0) return true;
+    return false;
+  }
+  function sorte(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function nomeVirgula() { return mem.nome ? ', ' + mem.nome : ''; }
+
+  /* ---------- o que ele sabe ---------- */
+  var FAMILIAS = {
+    'Floral': { chaves: ['floral', 'flor', 'jasmim', 'rosa', 'lirio'], txt: 'Floral é delicada e marcante: lembra rosa, jasmim e lírio. Costuma combinar com primavera, encontros e ocasiões especiais.' },
+    'Amadeirada': { chaves: ['amadeirad', 'madeira', 'cedro', 'sandalo'], txt: 'Amadeirada é quente e profunda: cedro, sândalo e um toque de terra seca. Costuma combinar com trabalho e dias mais frescos.' },
+    'Cítrica': { chaves: ['citric', 'limao', 'laranja', 'bergamota', 'fresco'], txt: 'Cítrica é fresca e luminosa: limão, laranja e bergamota. Ótima para o calor e o dia a dia.' },
+    'Oriental': { chaves: ['oriental', 'ambar', 'especiari', 'incenso'], txt: 'Oriental (ou âmbar) é intensa e envolvente: resinas, especiarias e âmbar. Costuma combinar com a noite e eventos.' },
+    'Doce': { chaves: ['doce', 'gourmand', 'baunilha', 'caramelo'], txt: 'Doce (gourmand) é macia e acolhedora: baunilha, caramelo e frutas maduras. Combina com noite e tempo frio.' },
+    'Aromática': { chaves: ['aromatic', 'lavanda', 'alecrim', 'salvia', 'erva'], txt: 'Aromática é verde e elegante: lavanda, alecrim e sálvia. Boa para o dia a dia e o trabalho.' }
+  };
+  var FRASCOS = 'Os quatro da primeira coleção (todos “em breve”):\n• Verité Feminino: Eau de Parfum, 50 ml. Sofisticação sem excesso.\n• Verité Masculino: Eau de Parfum, 40 ml. Uma presença que fica.\n• Verité Doréa: Eau de Parfum, 30 ml. Única, como você.\n• Kit Verité: frascos de 30, 50 e 20 ml, para presentear ou começar a coleção.';
+  var CURIOSIDADES = [
+    'O nariz se acostuma com o próprio perfume. Às vezes você não sente mais, mas quem está perto sente.',
+    'Um perfume tem três momentos: saída, coração e fundo. O fundo é o que fica horas depois.',
+    'O mesmo perfume pode cheirar diferente em cada pele.',
+    'Banheiro não é um bom lugar para guardar perfume: o vapor e a mudança de temperatura atrapalham.',
+    'Testar muitos perfumes de uma vez cansa o olfato. Dois ou três por vez já está ótimo.'
+  ];
+
+  function r(texto, chips, links) { return { texto: texto, chips: chips || [], links: links || [] }; }
+  var MENU = ['Descobrir meu perfil', 'Ajuda com presente', 'Os perfumes', 'Entrega e troca', 'Dicas de perfume', 'Falar com a equipe'];
+  function link(rotulo, href) { return { rotulo: rotulo, href: href }; }
+  function zapLink(msg) { return link('Abrir no WhatsApp', 'https://wa.me/' + ZAP + '?text=' + encodeURIComponent(msg)); }
+
+  /* ---------- conversas com passos ---------- */
+  var fluxo = null;
+  var PERGUNTAS = [
+    { k: 'familia', p: 'Qual cheiro combina mais com você?', o: ['Floral', 'Amadeirada', 'Cítrica', 'Oriental', 'Doce', 'Aromática'] },
+    { k: 'intensidade', p: 'Qual intensidade você prefere?', o: ['Leve', 'Moderada', 'Intensa'] },
+    { k: 'ocasiao', p: 'Em qual ocasião vai usar?', o: ['Dia a dia', 'Trabalho', 'Noite', 'Ocasiões especiais'] }
+  ];
+  function escolha(t, opcoes) {
+    for (var i = 0; i < opcoes.length; i++) if (t.indexOf(norm(opcoes[i])) >= 0) return opcoes[i];
+    return '';
+  }
+  function comecarQuiz() {
+    fluxo = { tipo: 'quiz', passo: 0, resp: {} };
+    return r('Bora! São três perguntas.\n' + PERGUNTAS[0].p, PERGUNTAS[0].o);
+  }
+  function seguirFluxo(bruto, t) {
+    if (exato(t, ['cancelar', 'sair', 'parar', 'voltar', 'menu'])) { fluxo = null; return r('Tudo bem! O que você quer fazer?', MENU); }
+
+    if (fluxo.tipo === 'quiz') {
+      var q = PERGUNTAS[fluxo.passo];
+      var op = escolha(t, q.o);
+      if (!op) return null;
+      fluxo.resp[q.k] = op;
+      fluxo.passo++;
+      if (fluxo.passo < PERGUNTAS.length) return r(PERGUNTAS[fluxo.passo].p, PERGUNTAS[fluxo.passo].o);
+      mem.perfil = fluxo.resp; mem.gosto = fluxo.resp.familia; fluxo = null;
+      return r('Seu perfil Verité' + nomeVirgula() + ': ' + mem.perfil.familia + ', ' + mem.perfil.intensidade.toLowerCase() + ', para ' + mem.perfil.ocasiao.toLowerCase() + '. ✦\n' + FAMILIAS[mem.perfil.familia].txt + '\nGuardei na memória. As fragrâncias estão a caminho.',
+        ['Os perfumes', 'Ajuda com presente', 'Menu'], [link('Avise-me quando chegar', '/index.html#lancamento')]);
+    }
+
+    if (fluxo.tipo === 'presente') {
+      if (fluxo.passo === 0) {
+        var quem = escolha(t, ['Para ela', 'Para ele', 'Para mim', 'Ainda não sei']);
+        if (!quem) return null;
+        fluxo = null;
+        var dica = {
+          'Para ela': 'Para ela, olhe o Verité Feminino (50 ml) ou o Doréa (30 ml).',
+          'Para ele': 'Para ele, olhe o Verité Masculino (40 ml).',
+          'Para mim': 'Para você, vale fazer o teste de perfil antes de escolher.',
+          'Ainda não sei': 'Na dúvida, o Kit Verité (30, 50 e 20 ml) foi pensado para presentear.'
+        }[quem];
+        return r(dica + '\nOs perfumes ainda estão “em breve”.', ['Descobrir meu perfil', 'Menu'], [link('Ver os perfumes', '/produtos.html')]);
+      }
+    }
+
+    if (fluxo.tipo === 'mensagem') {
+      fluxo = null;
+      var msg = 'Olá! Vim pelo Verix IA, no site da VERITÉ.' + (mem.nome ? ' Meu nome é ' + mem.nome + '.' : '') + '\n\n' + bruto.slice(0, 600);
+      return r('Mensagem pronta. Ela só é enviada quando você tocar em enviar no WhatsApp.', ['Menu'], [zapLink(msg)]);
+    }
+    return null;
+  }
+
+  /* ---------- o cérebro ---------- */
+  function pensar(bruto) {
+    var t = norm(bruto);
+
+    if (fluxo) {
+      var passo = seguirFluxo(bruto, t);
+      if (passo) return passo;
+      /* não era uma resposta do passo: sai dele e trata como pergunta nova */
+      fluxo = null;
+    }
+
+    var m = /(?:meu nome (?:é|e)|me chamo|pode me chamar de)\s+([A-Za-zÀ-ÿ]{2,20})/i.exec(bruto);
+    if (m) {
+      mem.nome = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
+      return r('Prazer, ' + mem.nome + '! Vou lembrar de você neste aparelho. ✦', MENU);
+    }
+    if (tem(t, ['qual meu nome', 'qual e meu nome', 'qual e o meu nome', 'sabe meu nome', 'lembra de mim'])) {
+      return r(mem.nome ? 'Claro! Você é ' + mem.nome + '.' : 'Ainda não sei. Escreva “meu nome é …” que eu guardo.', ['O que você lembra?']);
+    }
+    if (tem(t, ['o que voce lembra', 'o que vc lembra', 'sua memoria', 'memoria'])) {
+      var l = [];
+      if (mem.nome) l.push('• Seu nome: ' + mem.nome);
+      if (mem.perfil) l.push('• Seu perfil: ' + mem.perfil.familia + ', ' + mem.perfil.intensidade + ', ' + mem.perfil.ocasiao);
+      else if (mem.gosto) l.push('• Você gosta de: ' + mem.gosto);
+      return r((l.length ? 'Eu lembro disto:\n' + l.join('\n') : 'Ainda não sei nada sobre você.') + '\nTudo fica só neste aparelho. Para apagar, toque em “Apagar” lá em cima.', ['Menu']);
+    }
+    if (tem(t, ['apagar memoria', 'esquece tudo', 'esqueca tudo', 'limpar conversa'])) { apagar(); return null; }
+
+    if (tem(t, ['descobrir meu', 'quiz', 'teste de perfil', 'qual perfume combina', 'combina comigo', 'me indica', 'me recomenda', 'recomend', 'indicar', 'escolher'])) return comecarQuiz();
+    if (tem(t, ['presente', 'presentear', 'aniversario', 'namorad', 'minha mae', 'meu pai', 'natal'])) {
+      fluxo = { tipo: 'presente', passo: 0 };
+      return r('Que legal! Para quem é o presente?', ['Para ela', 'Para ele', 'Para mim', 'Ainda não sei']);
+    }
+    if (tem(t, ['falar com a equipe', 'atendente', 'humano', 'pessoa de verdade', 'montar mensagem', 'falar com alguem', 'whats', 'zap'])) {
+      fluxo = { tipo: 'mensagem' };
+      return r('Escreva aqui o que você precisa, que eu monto a mensagem para a equipe.', ['Cancelar'], [link('Abrir o WhatsApp direto', 'https://wa.me/' + ZAP)]);
+    }
+
+    if (tem(t, ['meu carrinho', 'carrinho', 'sacola'])) {
+      var n = lista('verite_cart').reduce(function (a, i) { return a + (i && i.qty || 0); }, 0);
+      return r(n ? 'Você tem ' + n + (n === 1 ? ' item' : ' itens') + ' no carrinho.' : 'Seu carrinho está vazio por enquanto.', ['Como faço um pedido?'], [link('Ver carrinho', '/carrinho.html')]);
+    }
+    if (tem(t, ['favorit'])) {
+      var f = lista('verite_favorites').length;
+      return r(f ? 'Você tem ' + f + (f === 1 ? ' favorito' : ' favoritos') + ' neste aparelho.' : 'Toque no ♥ de um perfume para guardar aqui.', ['Menu'], [link('Ver favoritos', '/favoritos.html')]);
+    }
+
+    if (tem(t, ['entrega e troca'])) return r('Sobre o que você quer saber?', ['Entrega', 'Frete e prazo', 'Troca', 'Pagamento', 'Como faço um pedido?']);
+    if (tem(t, ['troca', 'trocar', 'devolv', 'devoluc', 'reembolso', 'defeito', 'arrepend'])) return r('A troca é pedida pelo WhatsApp em até 7 dias após o recebimento, com o pedido lacrado e sem uso. Informe o número do pedido e o motivo.', ['Falar com a equipe', 'Menu'], [link('Página de Trocas', '/trocas.html')]);
+    if (tem(t, ['frete', 'prazo', 'demora', 'quanto tempo leva'])) return r('Ainda não há prazo nem valor de frete fixos. A equipe informa os dois para o seu endereço, antes de qualquer cobrança.', ['Falar com a equipe', 'Menu']);
+    if (tem(t, ['pagamento', 'pagar', 'pix', 'cartao de cred', 'boleto', 'parcel'])) return r('O site ainda não processa pagamento sozinho. A equipe informa as formas aceitas no momento (como Pix e transferência) e confirma tudo com você.', ['Menu'], [link('Página de Pagamentos', '/pagamentos.html')]);
+    if (tem(t, ['pedido', 'comprar', 'compra', 'encomend'])) return r('Você monta o carrinho no site, recebe um resumo e envia à equipe pelo WhatsApp. Ela confirma a disponibilidade, o frete e o prazo antes de cobrar.', ['Falar com a equipe', 'Menu'], [link('Ver carrinho', '/carrinho.html')]);
+    if (tem(t, ['entrega', 'enviar', 'envio', 'correio', 'receber'])) return r('Depois de fechar o carrinho, a equipe confirma a disponibilidade, calcula o frete da sua região e combina o prazo com você.', ['Frete e prazo', 'Menu'], [link('Página de Entregas', '/entregas.html')]);
+
+    if (tem(t, ['preco', 'quanto custa', 'quanto e', 'valor', 'caro', 'barato', 'desconto', 'cupom', 'promocao'])) return r('Ainda não há preços publicados. Quem é do Clube Verité pode aplicar cupons no carrinho. Entre na lista de espera para saber primeiro.', ['Clube Verité', 'Menu'], [link('Lista de espera', '/index.html#lancamento')]);
+    if (tem(t, ['lancamento', 'lanca', 'quando chega', 'quando vai', 'quando sai', 'estoque', 'disponivel', 'avise', 'lista de espera'])) return r('Ainda não temos data definida. As novidades saem aqui no site e no Instagram @verite.perfumes.', ['Os perfumes', 'Menu'], [link('Avise-me', '/index.html#lancamento')]);
+    if (tem(t, ['clube', 'pontos', 'membro', 'codigo'])) return r('O Clube Verité é a área de membros: cartão digital, pontos, benefícios, cupons e novidades. Dá para criar conta sem código. Quem recebe um cartão Verité ativa o código.', ['Menu'], [link('Entrar no Clube', '/clube')]);
+
+    if (tem(t, ['durar', 'duracao', 'fixa', 'aplicar', 'borrif', 'passar o perfume', 'como usar', 'como passar'])) return r('Para durar mais:\n• passe na pele hidratada\n• use punhos, pescoço e atrás das orelhas\n• borrife a uns 15 a 20 cm\n• sem exagero: poucas borrifadas bastam', ['Como guardar', 'Menu'], [link('Guia de Fragrâncias', '/guia-de-fragrancias.html')]);
+    if (tem(t, ['guardar', 'armazen', 'conservar', 'estrag', 'validade'])) return r('Guarde bem fechado, de preferência na caixa, em lugar fresco e longe do sol. Evite o banheiro.', ['Como durar mais', 'Menu']);
+    if (tem(t, ['parfum', 'toilette', 'cologne', 'concentrac', 'extrait'])) return r('A diferença é a quantidade de essência (faixas aproximadas):\n• Eau de Cologne: 2% a 5%\n• Eau de Toilette: 5% a 15%\n• Eau de Parfum: 15% a 20%\n• Parfum: 20% a 40%', ['Menu']);
+    if (tem(t, ['nota', 'piramide', 'saida', 'coracao', 'fundo'])) return r('Saída é a primeira impressão. Coração é o corpo do perfume. Fundo é o que fica por horas. Por isso, espere um pouco antes de decidir.', ['Famílias olfativas', 'Menu']);
+    if (tem(t, ['familia', 'olfativ'])) return r('São seis famílias. Qual você quer conhecer?', Object.keys(FAMILIAS));
+    for (var k in FAMILIAS) {
+      if (tem(t, FAMILIAS[k].chaves)) { mem.gosto = k; return r(FAMILIAS[k].txt, ['Descobrir meu perfil', 'Famílias olfativas', 'Menu']); }
+    }
+
+    if (tem(t, ['dicas de perfume', 'dica'])) return r('Sobre o quê?', ['Como durar mais', 'Como guardar', 'Parfum ou Toilette', 'Famílias olfativas', 'Curiosidade']);
+    if (tem(t, ['curiosidade', 'conta uma', 'me conta'])) return r(sorte(CURIOSIDADES), ['Curiosidade', 'Menu']);
+    if (tem(t, ['piada', 'me faz rir'])) return r(sorte(['Por que a pantera usa perfume? Para não ser só “mais um bicho no pedaço”. 🐾', 'Meu perfume favorito? O “Miau de Parfum”. Brincadeira, sou uma pantera séria. 😼']), ['Curiosidade', 'Menu']);
+    if (tem(t, ['os perfumes', 'perfumes', 'catalogo', 'colecao', 'dorea', 'feminino', 'masculino', 'kit', 'frasco', 'produtos'])) return r(FRASCOS, ['Ajuda com presente', 'Descobrir meu perfil'], [link('Ver os perfumes', '/produtos.html')]);
+    if (tem(t, ['instagram', 'insta', 'rede social'])) return r('Nosso Instagram é @verite.perfumes.', ['Menu'], [link('Abrir Instagram', 'https://www.instagram.com/verite.perfumes/')]);
+    if (tem(t, ['privacidade', 'meus dados', 'lgpd'])) return r('Esta conversa fica só no seu aparelho: eu não envio o que você escreve para nenhum servidor. Você pode apagar quando quiser.', ['Menu'], [link('Política de Privacidade', '/privacidade.html')]);
+    if (tem(t, ['mestres', 'poster', 'cofre', 'passaporte'])) return r('Em Mestres do Perfume tem experimentos, o Passaporte do Nariz e o Cofre do Colecionador.', ['Menu'], [link('Conhecer os Mestres', '/mestres')]);
+    if (tem(t, ['verite', 'a marca', 'quem somos', 'empresa'])) return r('A VERITÉ é uma casa de perfumaria: um perfume é mais do que um aroma, é uma forma de expressar quem você é.', ['Os perfumes', 'Menu'], [link('Sobre a Verité', '/sobre.html')]);
+    if (tem(t, ['quem e voce', 'quem e vc', 'voce e um robo', 'vc e um robo', 'voce e uma ia', 'vc e uma ia', 'e humano'])) return r('Sou o Vérix, o mascote da Verité. Aqui sou um assistente automático, não uma pessoa. Para falar com gente de verdade, chame a equipe.', ['Falar com a equipe', 'Menu']);
+    if (tem(t, ['o que voce faz', 'o que vc faz', 'ajuda', 'menu', 'opcoes'])) return r('Eu posso:\n• descobrir seu perfil de perfume\n• ajudar com presente\n• explicar famílias, notas e cuidados\n• tirar dúvidas de pedido, entrega e troca\n• ver seu carrinho e favoritos\n• lembrar seu nome e seu gosto\n• montar a mensagem para a equipe\n• contar curiosidades', MENU);
+    if (tem(t, ['obrigad', 'valeu', 'brigad'])) return r('De nada' + nomeVirgula() + '! Estou por aqui. ✦', ['Menu']);
+    if (tem(t, ['tchau', 'ate mais', 'ate logo', 'falou'])) return r('Até logo' + nomeVirgula() + '! Volte sempre. 🐾');
+    if (tem(t, ['tudo bem', 'tudo bom', 'como vai', 'como voce esta'])) return r('Tudo ótimo! E você' + nomeVirgula() + '? Em que posso ajudar?', MENU);
+    if (exato(t, ['oi', 'ola', 'eai', 'opa', 'hey']) || tem(t, ['bom dia', 'boa tarde', 'boa noite', 'oii', 'olaa'])) return r('Oi' + nomeVirgula() + '! Em que posso ajudar?', MENU);
+
+    return r('Essa eu ainda não sei responder. Posso mandar sua pergunta para a equipe?', ['Menu', 'Os perfumes'], [zapLink('Olá! Vim pelo Verix IA e tenho uma dúvida: ' + bruto.slice(0, 300))]);
+  }
+
+  /* ---------- tela ---------- */
+  function el(tag, cls, pai, texto) {
+    var n = doc.createElement(tag);
+    if (cls) n.className = cls;
+    if (texto != null) n.textContent = texto;
+    if (pai) pai.appendChild(n);
+    return n;
+  }
+  function foto(cls, pai) {
+    var i = el('img', cls, pai);
+    i.src = FOTO; i.alt = ''; i.width = 192; i.height = 192; i.decoding = 'async';
+    return i;
+  }
+
+  var botao, painel, corpo, chipsBox, campo, convite, digitando, fila = 0, pintado = false;
+
+  function hora(ms) {
+    var d = new Date(ms);
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  function hrefSeguro(h) { return /^(https:\/\/(wa\.me|www\.instagram\.com)\/|\/(?!\/))/.test(String(h)); }
+  function bolha(msg) {
+    var b = el('div', 'vxia-msg ' + (msg.eu ? 'eu' : 'ele'), corpo);
+    el('p', '', b, msg.texto);
+    (msg.links || []).forEach(function (l) {
+      if (!l || !hrefSeguro(l.href)) return;
+      var a = el('a', 'vxia-link', b, l.rotulo);
+      a.href = l.href;
+      if (/^https/.test(l.href)) { a.target = '_blank'; a.rel = 'noopener'; }
+      else a.addEventListener('click', function () { fechar(); });
+    });
+    el('time', '', b, hora(msg.quando));
+    corpo.scrollTop = corpo.scrollHeight;
+  }
+  function chips(l) {
+    chipsBox.textContent = '';
+    (l || []).forEach(function (c) {
+      var b = el('button', 'vxia-chip', chipsBox, c);
+      b.type = 'button';
+      b.addEventListener('click', function () { enviar(c); });
+    });
+    corpo.scrollTop = corpo.scrollHeight;
+  }
+  function registrar(msg) {
+    msg.quando = Date.now();
+    mem.hist.push(msg);
+    mem.hist = mem.hist.slice(-MAX_HIST);
+    salvar();
+    bolha(msg);
+  }
+  function responder(resp) {
+    var minha = ++fila;
+    digitando.hidden = false; corpo.scrollTop = corpo.scrollHeight;
+    setTimeout(function () {
+      if (minha === fila) digitando.hidden = true;
+      registrar({ eu: false, texto: resp.texto, links: resp.links });
+      if (minha === fila) chips(resp.chips);
+    }, Math.min(350 + resp.texto.length * 4, 1100));
+  }
+  function enviar(texto) {
+    texto = String(texto || '').trim().slice(0, 600);
+    if (!texto) return;
+    chips([]);
+    /* número longo (cartão, CPF, telefone) não é guardado */
+    if (/(\d[\s.\-]?){11,}/.test(texto)) {
+      bolha({ eu: true, texto: '••••', quando: Date.now() });
+      responder(r('Por segurança, não mande números de cartão, documento ou senha aqui. Eu não guardei essa mensagem.', ['Menu']));
+      return;
+    }
+    registrar({ eu: true, texto: texto });
+    var resp = pensar(texto);
+    salvar();
+    if (resp) responder(resp);
+  }
+  function saudar() {
+    var texto = mem.nome
+      ? 'Que bom te ver de novo, ' + mem.nome + '! ✦' + (mem.gosto ? ' Ainda curtindo a família ' + mem.gosto + '?' : '') + ' Como posso ajudar?'
+      : 'Oi! Eu sou o Vérix, da Verité. 🐾\nPosso ajudar a escolher um perfume, tirar dúvidas ou chamar a equipe. Como você se chama? (escreva “meu nome é …”)';
+    responder(r(texto, MENU));
+  }
+  function apagar() {
+    mem = { nome: '', perfil: null, gosto: '', hist: [] };
+    fluxo = null; fila++;
+    try { win.localStorage.removeItem(CHAVE); } catch (e) { }
+    corpo.textContent = ''; digitando.hidden = true; chips([]);
+    responder(r('Pronto, apaguei a conversa e tudo o que eu lembrava. Vamos começar de novo?', MENU));
+  }
+
+  function abrir() {
+    if (!pintado) {
+      pintado = true;
+      mem.hist.forEach(bolha);
+      var ult = mem.hist[mem.hist.length - 1];
+      if (!ult) saudar();
+      else if (Date.now() - ult.quando > 30 * 60 * 1000) saudar();
+      else chips(MENU);
+    }
+    convite.hidden = true;
+    painel.hidden = false;
+    doc.documentElement.classList.add('vxia-aberto');
+    botao.setAttribute('aria-expanded', 'true');
+    corpo.scrollTop = corpo.scrollHeight;
+    /* no celular não abre o teclado sozinho */
+    if (win.matchMedia && win.matchMedia('(hover:hover)').matches) campo.focus();
+    else painel.focus();
+  }
+  function fechar() {
+    painel.hidden = true;
+    doc.documentElement.classList.remove('vxia-aberto');
+    botao.setAttribute('aria-expanded', 'false');
+  }
+
+  function montar() {
+    if (!doc.body) return;
+    carregar();
+    var css = el('link', '', doc.head); css.rel = 'stylesheet'; css.href = BASE + 'css/verix-ia.css';
+    css.onload = construir;                      /* só aparece já estilizado */
+  }
+  function construir() {
+    var raiz = el('aside', 'vxia', doc.body);
+    raiz.setAttribute('aria-label', 'Verix IA');
+
+    botao = el('button', 'vxia-abrir', raiz);
+    botao.type = 'button';
+    botao.setAttribute('aria-expanded', 'false');
+    botao.setAttribute('aria-controls', 'vxia-painel');
+    foto('', botao);
+    el('span', '', botao, 'Falar com o Vérix');
+
+    convite = el('button', 'vxia-convite', raiz, 'Oi! Eu sou o Vérix. Posso te ajudar? 🐾');
+    convite.type = 'button'; convite.hidden = true;
+
+    painel = el('div', 'vxia-painel', raiz);
+    painel.id = 'vxia-painel'; painel.hidden = true; painel.tabIndex = -1;
+    painel.setAttribute('role', 'dialog');
+    painel.setAttribute('aria-label', 'Conversa com o Verix IA');
+
+    var topo = el('div', 'vxia-topo', painel);
+    foto('', topo);
+    var quem = el('div', 'vxia-quem', topo);
+    el('strong', '', quem, 'Verix IA');
+    el('span', '', quem, 'assistente automático · online');
+    var lixo = el('button', 'vxia-acao', topo, 'Apagar');
+    lixo.type = 'button'; lixo.setAttribute('aria-label', 'Apagar conversa e memória');
+    var x = el('button', 'vxia-acao vxia-x', topo, '×');
+    x.type = 'button'; x.setAttribute('aria-label', 'Fechar conversa');
+
+    var rolagem = el('div', 'vxia-rolagem', painel);
+    rolagem.setAttribute('data-lenis-prevent', '');
+    corpo = el('div', 'vxia-corpo', rolagem);
+    corpo.setAttribute('role', 'log');
+    corpo.setAttribute('aria-live', 'polite');
+    corpo.tabIndex = 0;
+    corpo.setAttribute('aria-label', 'Mensagens');
+    digitando = el('div', 'vxia-digitando', rolagem, 'Vérix está digitando…');
+    digitando.hidden = true;
+    chipsBox = el('div', 'vxia-chips', painel);
+
+    var form = el('form', 'vxia-form', painel);
+    campo = el('input', '', form);
+    campo.type = 'text'; campo.maxLength = 600; campo.autocomplete = 'off';
+    campo.placeholder = 'Mensagem'; campo.setAttribute('aria-label', 'Escreva sua mensagem');
+    campo.setAttribute('enterkeyhint', 'send');
+    var ir = el('button', '', form, '➤');
+    ir.type = 'submit'; ir.setAttribute('aria-label', 'Enviar');
+
+    botao.addEventListener('click', function () { if (painel.hidden) abrir(); else fechar(); });
+    convite.addEventListener('click', abrir);
+    x.addEventListener('click', function () { fechar(); botao.focus(); });
+    lixo.addEventListener('click', apagar);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault(); var v = campo.value; campo.value = ''; enviar(v);
+    });
+    painel.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Escape') { fechar(); botao.focus(); }
+    });
+
+    /* o Vérix puxa conversa sozinho, uma vez por visita */
+    var ja = false;
+    try { ja = win.sessionStorage.getItem('verite-vxia') === '1'; } catch (e) { }
+    if (!ja) {
+      setTimeout(function () {
+        if (!painel.hidden) return;
+        if (mem.nome) convite.textContent = 'Oi de novo, ' + mem.nome + '! Precisa de ajuda? 🐾';
+        convite.hidden = false;
+        try { win.sessionStorage.setItem('verite-vxia', '1'); } catch (e) { }
+        setTimeout(function () { convite.hidden = true; }, 9000);
+      }, 2500);
+    }
+  }
+
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', montar);
+  else montar();
+})();
