@@ -20,7 +20,7 @@
   var MAX_HIST = 80;
 
   /* ---------- memória ---------- */
-  function vazia() { return { nome: '', perfil: null, gosto: '', hist: [], diario: [], lembretes: [], duvidas: [], recorde: 0, voz: false }; }
+  function vazia() { return { nome: '', perfil: null, gosto: '', hist: [], diario: [], lembretes: [], duvidas: [], recorde: 0, voz: false, piper: false }; }
   var mem = vazia();
   function carregar() {
     try {
@@ -33,6 +33,7 @@
         ['diario', 'lembretes', 'duvidas'].forEach(function (k) { mem[k] = Array.isArray(m[k]) ? m[k].slice(-20) : []; });
         mem.recorde = Number(m.recorde) || 0;
         mem.voz = m.voz === true;
+        mem.piper = m.piper === true;
       }
     } catch (e) { /* sem armazenamento: segue sem memória */ }
   }
@@ -223,16 +224,79 @@
     return r('Perguntas que eu não soube responder:\n' + l + '\nSe quiser, envie para a equipe me ensinar.', ['Menu'], [zapLink('Olá! Perguntas que o Verix IA não soube responder:\n' + l)]);
   }
 
-  /* ---------- voz: lê as respostas com a voz do próprio aparelho ---------- */
-  var podeFalar = !!(win.speechSynthesis && win.SpeechSynthesisUtterance);
-  function calar() { if (podeFalar) win.speechSynthesis.cancel(); }
-  function falar(texto) {
-    if (!podeFalar || !mem.voz || painel.hidden) return;
-    calar();
-    var f = new win.SpeechSynthesisUtterance(texto.replace(/[✦♥•✓]|[\uD800-\uDFFF]/g, ' '));
+  /* ---------- voz: Piper (baixa uma vez, se a pessoa quiser) ou a voz do aparelho ---------- */
+  var podeSintese = !!(win.speechSynthesis && win.SpeechSynthesisUtterance);
+  var Audio_ = win.AudioContext || win.webkitAudioContext;
+  var podePiper = !!(win.Worker && win.WebAssembly && Audio_);
+  var podeFalar = podeSintese || podePiper;
+  var ctx = null, fonte = null, operario = null, pedido = 0, textoPedido = '', prazoVoz = 0, piperFalhou = false;
+
+  function liberarSom() {                       /* precisa nascer de um toque (iPhone) */
+    if (!podePiper) return;
+    if (!ctx) ctx = new Audio_();
+    if (ctx.state === 'suspended') ctx.resume();
+  }
+  function calar() {
+    pedido++; clearTimeout(prazoVoz); aviso('');
+    if (fonte) { try { fonte.stop(); } catch (e) { } fonte = null; }
+    if (podeSintese) win.speechSynthesis.cancel();
+  }
+  function aviso(t) {
+    if (!painel) return;
+    var n = painel.querySelector('.vxia-voz-aviso');
+    n.textContent = t; n.hidden = !t;
+  }
+  function vozDoAparelho(texto) {
+    if (!podeSintese) return;
+    var f = new win.SpeechSynthesisUtterance(texto);
     f.lang = 'pt-BR';
     win.speechSynthesis.speak(f);
   }
+  function falhaPiper() {
+    piperFalhou = true; clearTimeout(prazoVoz);
+    if (operario) { operario.terminate(); operario = null; }
+    aviso('A voz Piper não funcionou aqui. Usando a voz do aparelho.');
+    setTimeout(function () { aviso(''); }, 5000);
+    if (mem.voz) vozDoAparelho(textoPedido);
+  }
+  function vigiar() { clearTimeout(prazoVoz); prazoVoz = setTimeout(falhaPiper, 90000); }
+  function chegou(e) {
+    var d = e.data;
+    if (d.id !== pedido) return;
+    if (d.erro) return falhaPiper();
+    if (d.parte != null) { vigiar(); return aviso('Baixando a voz Piper: ' + d.parte + '%'); }
+    clearTimeout(prazoVoz); aviso('');
+    ctx.decodeAudioData(d.audio, function (som) {
+      if (d.id !== pedido || !mem.voz || painel.hidden) return;
+      fonte = ctx.createBufferSource(); fonte.buffer = som; fonte.connect(ctx.destination); fonte.start();
+    }, falhaPiper);
+  }
+  function falar(texto) {
+    if (!podeFalar || !mem.voz || painel.hidden) return;
+    calar();
+    textoPedido = texto.replace(/[✦♥•✓]|[\uD800-\uDFFF]/g, ' ').slice(0, 600);
+    if (!mem.piper || !podePiper || piperFalhou) return vozDoAparelho(textoPedido);
+    liberarSom();
+    try {
+      if (!operario) {
+        operario = new win.Worker(BASE + 'js/verix-piper.js', { type: 'module' });
+        operario.onmessage = chegou;
+        operario.onerror = falhaPiper;
+      }
+      aviso('Preparando a voz…');
+      vigiar();
+      operario.postMessage({ id: pedido, texto: textoPedido });
+    } catch (e) { falhaPiper(); }
+  }
+  var botaoVoz = null;
+  function ligarVoz(ligada, piper) {
+    mem.voz = ligada;
+    if (piper != null) mem.piper = piper;
+    salvar();
+    if (botaoVoz) { botaoVoz.textContent = ligada ? '🔊' : '🔈'; botaoVoz.setAttribute('aria-pressed', String(ligada)); }
+    if (!ligada) calar();
+  }
+  var OFERTA = 'Posso falar com a voz Piper. Na primeira vez ela baixa cerca de 90 MB, então prefira o wi-fi. A voz é criada no seu aparelho.';
 
   /* ---------- conversas com passos ---------- */
   var fluxo = null;
@@ -347,6 +411,9 @@
     if (tem(t, ['novo lembrete'])) { fluxo = { tipo: 'lembrete' }; return r('De quem é o aniversário?', ['Cancelar']); }
     if (tem(t, ['lembrete', 'me lembra do aniversario'])) return verLembretes();
     if (tem(t, ['sem resposta', 'ensinar'])) return verDuvidas();
+    if (tem(t, ['baixar voz piper'])) { liberarSom(); piperFalhou = false; ligarVoz(true, true); return r('Pronto, vou falar com a voz Piper. Na primeira vez pode demorar um pouco.', ['Menu']); }
+    if (tem(t, ['voz do aparelho'])) { ligarVoz(true, false); return r('Certo, vou usar a voz do seu aparelho.', ['Menu']); }
+    if (tem(t, ['piper'])) return r(OFERTA, ['Baixar voz Piper', 'Voz do aparelho']);
     var c = conta(bruto);
     if (c) return c;
     if (tem(t, ['que dia e hoje', 'qual a data', 'data de hoje'])) return r('Hoje é ' + new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '.', ['Menu']);
@@ -432,7 +499,7 @@
     return i;
   }
 
-  var botao, painel, corpo, chipsBox, campo, convite, digitando, fila = 0, pintado = false;
+  var botao, painel = null, corpo, chipsBox, campo, convite, digitando, fila = 0, pintado = false;
 
   function hora(ms) {
     var d = new Date(ms);
@@ -581,13 +648,14 @@
     var lixo = el('button', 'vxia-acao', topo, 'Apagar');
     lixo.type = 'button'; lixo.setAttribute('aria-label', 'Apagar conversa e memória');
     if (podeFalar) {
-      var voz = el('button', 'vxia-acao', topo, mem.voz ? '🔊' : '🔈');
-      voz.type = 'button'; voz.setAttribute('aria-label', 'Ler as respostas em voz alta'); voz.setAttribute('aria-pressed', String(mem.voz));
-      voz.addEventListener('click', function () {
-        mem.voz = !mem.voz; salvar();
-        voz.textContent = mem.voz ? '🔊' : '🔈'; voz.setAttribute('aria-pressed', String(mem.voz));
-        if (mem.voz) { var u = corpo.querySelectorAll('.vxia-msg.ele p'); if (u.length) falar(u[u.length - 1].textContent); }
-        else calar();
+      botaoVoz = el('button', 'vxia-acao', topo, mem.voz ? '🔊' : '🔈');
+      botaoVoz.type = 'button'; botaoVoz.setAttribute('aria-label', 'Ler as respostas em voz alta'); botaoVoz.setAttribute('aria-pressed', String(mem.voz));
+      botaoVoz.addEventListener('click', function () {
+        liberarSom();
+        if (mem.voz) return ligarVoz(false);
+        if (podePiper && !mem.piper) return responder(r(OFERTA, ['Baixar voz Piper', 'Voz do aparelho']));
+        ligarVoz(true);
+        var u = corpo.querySelectorAll('.vxia-msg.ele p'); if (u.length) falar(u[u.length - 1].textContent);
       });
     }
     var cheia = el('button', 'vxia-acao vxia-cheia', topo, '⛶');
@@ -611,6 +679,7 @@
     corpo.setAttribute('aria-label', 'Mensagens');
     digitando = el('div', 'vxia-digitando', rolagem, 'Vérix está digitando…');
     digitando.hidden = true;
+    el('div', 'vxia-digitando vxia-voz-aviso', rolagem).hidden = true;
     chipsBox = el('div', 'vxia-chips', painel);
 
     var form = el('form', 'vxia-form', painel);
