@@ -499,6 +499,17 @@
     return i;
   }
 
+  var SUGESTOES = [['Qual perfume combina comigo?', 'Descobrir meu perfil'], ['Sugira um perfume para hoje', 'Perfume do dia'], ['Vamos jogar?', 'Jogo do cheiro'], ['Me ajude com um presente', 'Ajuda com presente']];
+  function boasVindas() {                        /* cabeçalho da conversa: não entra na memória */
+    var b = el('div', 'vxia-ola', corpo);
+    var anel = el('span', 'vxia-anel', b); foto('', anel);
+    el('strong', '', b, 'Pergunte ao Verix IA');
+    var g = el('div', 'vxia-cartoes', b);
+    SUGESTOES.forEach(function (x) {
+      var c = el('button', '', g, x[0]); c.type = 'button';
+      c.addEventListener('click', function () { enviar(x[1]); });
+    });
+  }
   var botao, painel = null, corpo, chipsBox, campo, convite, digitando, fila = 0, pintado = false;
 
   function hora(ms) {
@@ -581,12 +592,14 @@
     fluxo = null; fila++;
     try { win.localStorage.removeItem(CHAVE); } catch (e) { }
     corpo.textContent = ''; digitando.hidden = true; chips([]);
+    boasVindas();
     responder(r('Pronto, apaguei a conversa e tudo o que eu lembrava. Vamos começar de novo?', MENU));
   }
 
   function abrir() {
     if (!pintado) {
       pintado = true;
+      boasVindas();
       mem.hist.forEach(bolha);
       var ult = mem.hist[mem.hist.length - 1];
       if (!ult) saudar();
@@ -626,8 +639,8 @@
     botao.type = 'button';
     botao.setAttribute('aria-expanded', 'false');
     botao.setAttribute('aria-controls', 'vxia-painel');
-    foto('', botao);
-    el('span', '', botao, 'Falar com o Vérix');
+    foto('', el('span', 'vxia-anel', botao));
+    el('span', 'vxia-rotulo', botao, 'Pergunte ao Verix IA');
 
     convite = el('button', 'vxia-convite', raiz, 'Olá! Sou o Vérix. Posso ajudar?');
     convite.type = 'button'; convite.hidden = true;
@@ -638,13 +651,13 @@
     painel.setAttribute('aria-label', 'Conversa com o Verix IA');
 
     var topo = el('div', 'vxia-topo', painel);
-    foto('', topo);
+    foto('', el('span', 'vxia-anel', topo));
     var quem = el('div', 'vxia-quem', topo);
     var nome = el('strong', '', quem, 'Verix IA');
     var selo = el('i', 'vxia-selo', nome, '✓');
     selo.title = 'Assistente oficial da Verité';
     selo.setAttribute('role', 'img'); selo.setAttribute('aria-label', 'certificado: assistente oficial da Verité');
-    el('span', '', quem, 'Assistente virtual da Verité');
+    el('span', '', quem, 'Assistente da Verité');
     var lixo = el('button', 'vxia-acao', topo, 'Apagar');
     lixo.type = 'button'; lixo.setAttribute('aria-label', 'Apagar conversa e memória');
     if (podeFalar) {
@@ -677,7 +690,9 @@
     corpo.setAttribute('aria-live', 'polite');
     corpo.tabIndex = 0;
     corpo.setAttribute('aria-label', 'Mensagens');
-    digitando = el('div', 'vxia-digitando', rolagem, 'Vérix está digitando…');
+    digitando = el('div', 'vxia-digitando vxia-pontos', rolagem);
+    digitando.setAttribute('role', 'status'); digitando.setAttribute('aria-label', 'Vérix está digitando');
+    el('i', '', digitando); el('i', '', digitando); el('i', '', digitando);
     digitando.hidden = true;
     el('div', 'vxia-digitando vxia-voz-aviso', rolagem).hidden = true;
     chipsBox = el('div', 'vxia-chips', painel);
@@ -685,7 +700,7 @@
     var form = el('form', 'vxia-form', painel);
     campo = el('input', '', form);
     campo.type = 'text'; campo.maxLength = 600; campo.autocomplete = 'off';
-    campo.placeholder = 'Mensagem'; campo.setAttribute('aria-label', 'Escreva sua mensagem');
+    campo.placeholder = 'Pergunte ao Verix IA'; campo.setAttribute('aria-label', 'Escreva sua mensagem');
     campo.setAttribute('enterkeyhint', 'send');
     var ir = el('button', '', form, '➤');
     ir.type = 'submit'; ir.setAttribute('aria-label', 'Enviar');
