@@ -20,7 +20,8 @@
   var MAX_HIST = 80;
 
   /* ---------- memória ---------- */
-  var mem = { nome: '', perfil: null, gosto: '', hist: [] };
+  function vazia() { return { nome: '', perfil: null, gosto: '', hist: [], diario: [], lembretes: [], duvidas: [], recorde: 0, voz: false }; }
+  var mem = vazia();
   function carregar() {
     try {
       var m = JSON.parse(win.localStorage.getItem(CHAVE) || 'null');
@@ -29,6 +30,9 @@
         mem.gosto = typeof m.gosto === 'string' ? m.gosto : '';
         mem.perfil = m.perfil && m.perfil.familia ? m.perfil : null;
         mem.hist = Array.isArray(m.hist) ? m.hist.slice(-MAX_HIST) : [];
+        ['diario', 'lembretes', 'duvidas'].forEach(function (k) { mem[k] = Array.isArray(m[k]) ? m[k].slice(-20) : []; });
+        mem.recorde = Number(m.recorde) || 0;
+        mem.voz = m.voz === true;
       }
     } catch (e) { /* sem armazenamento: segue sem memória */ }
   }
@@ -76,7 +80,7 @@
   ];
 
   function r(texto, chips, links) { return { texto: texto, chips: chips || [], links: links || [] }; }
-  var MENU = ['Descobrir meu perfil', 'Ajuda com presente', 'Os perfumes', 'Entrega e troca', 'Dicas de perfume', 'Falar com a equipe'];
+  var MENU = ['Descobrir meu perfil', 'Perfume do dia', 'Jogo do cheiro', 'Diário de perfume', 'Lembrete de presente', 'Ajuda com presente', 'Os perfumes', 'Entrega e troca', 'Dicas de perfume', 'Falar com a equipe'];
   function link(rotulo, href) { return { rotulo: rotulo, href: href }; }
   function zapLink(msg) { return link('Abrir no WhatsApp', 'https://wa.me/' + ZAP + '?text=' + encodeURIComponent(msg)); }
 
@@ -122,6 +126,7 @@
   }
   function buscar(termo, pronto) {
     var falhou = r('Não achei uma resposta para isso. Tente com outras palavras.', ['Menu'], [zapLink('Olá! Tenho uma dúvida: ' + termo)]);
+    falhou.falhou = true;
     if (!win.fetch) return pronto(falhou);
     var acabou = false;
     function fim(x) { if (!acabou) { acabou = true; clearTimeout(prazo); pronto(x); } }
@@ -141,6 +146,94 @@
       .catch(function () { fim(falhou); });
   }
 
+  /* ---------- jogo, diário, perfume do dia, lembretes e perguntas sem resposta ---------- */
+  var PISTAS = {
+    'Floral': ['Sou delicada e marcante.', 'Combino com primavera e encontros.', 'Lembro rosa, jasmim e lírio.'],
+    'Amadeirada': ['Sou elegante, serena e atemporal.', 'Combino com trabalho e dias mais frescos.', 'Lembro cedro e sândalo.'],
+    'Cítrica': ['Dou energia na hora.', 'Sou ótima para o calor.', 'Lembro limão, laranja e bergamota.'],
+    'Oriental': ['Sou intensa e deixo rastro longo.', 'Combino com noite e eventos.', 'Tenho resinas, especiarias e âmbar.'],
+    'Doce': ['Sou macia e acolhedora.', 'Também me chamam de gourmand.', 'Lembro baunilha e caramelo.'],
+    'Aromática': ['Passo ideia de limpeza e calma.', 'Tenho um frescor de ervas.', 'Lembro lavanda, alecrim e sálvia.']
+  };
+  var JOGAR = Object.keys(PISTAS).concat(['Outra pista', 'Sair']);
+  function rodada(pontos, n, antes) {
+    var usadas = fluxo && fluxo.usadas || [];
+    var resta = Object.keys(PISTAS).filter(function (k) { return usadas.indexOf(k) < 0; });
+    var alvo = sorte(resta);
+    fluxo = { tipo: 'jogo', alvo: alvo, pista: 0, pontos: pontos, n: n, usadas: usadas.concat([alvo]) };
+    return r((antes ? antes + '\n\n' : 'Jogo do cheiro: adivinhe a família. São 3 rodadas, e quanto menos pistas, mais pontos.\n\n') + 'Rodada ' + n + ' de 3\nPista: ' + PISTAS[alvo][0], JOGAR);
+  }
+  function jogar(t) {
+    if (tem(t, ['outra pista'])) {
+      if (fluxo.pista < 2) fluxo.pista++;
+      return r('Pista: ' + PISTAS[fluxo.alvo][fluxo.pista], JOGAR);
+    }
+    var op = escolha(t, Object.keys(PISTAS));
+    if (!op) return null;
+    var certo = op === fluxo.alvo, ganho = certo ? 3 - fluxo.pista : 0, total = fluxo.pontos + ganho;
+    var fala = certo ? 'Acertou! +' + ganho + (ganho === 1 ? ' ponto.' : ' pontos.') : 'Não foi dessa vez. Era ' + fluxo.alvo + '.';
+    if (fluxo.n < 3) return rodada(total, fluxo.n + 1, fala);
+    var novoRecorde = total > mem.recorde;
+    if (novoRecorde) mem.recorde = total;
+    fluxo = null;
+    return r(fala + '\n\nFim de jogo: ' + total + ' de 9 pontos.' + (novoRecorde ? ' Novo recorde! ✦' : ' Seu recorde: ' + mem.recorde + '.'), ['Jogo do cheiro', 'Menu']);
+  }
+
+  function diaCurto(ms) { return new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); }
+  function verDiario() {
+    if (!mem.diario.length) return r('Seu diário ainda está vazio.', ['Anotar perfume', 'Menu']);
+    return r('Seu diário de perfume:\n' + mem.diario.slice(-7).reverse().map(function (d) { return '• ' + diaCurto(d.quando) + ': ' + d.texto; }).join('\n'), ['Anotar perfume', 'Menu']);
+  }
+  function anotar() {
+    fluxo = { tipo: 'diario' };
+    return r('Qual perfume você usou hoje? Escolha ou escreva o nome.', ['Verité Feminino', 'Verité Masculino', 'Verité Doréa', 'Cancelar']);
+  }
+
+  function perfumeDoDia(clima) {
+    var h = new Date().getHours();
+    var turno = h < 12 ? 'manhã' : h < 18 ? 'tarde' : 'noite';
+    var fam = turno === 'noite' ? { Calor: 'Floral', Ameno: 'Oriental', Frio: 'Doce' }[clima] : { Calor: 'Cítrica', Ameno: 'Aromática', Frio: 'Amadeirada' }[clima];
+    return r('Sugestão para esta ' + turno + ', com tempo ' + (clima === 'Calor' ? 'quente' : clima.toLowerCase()) + ': família ' + fam + '.\n' + FAMILIAS[fam].txt, ['Diário de perfume', 'Menu']);
+  }
+
+  function faltam(l) {
+    var agora = new Date(), base = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+    var alvo = new Date(agora.getFullYear(), l.mes - 1, l.dia);
+    if (alvo < base) alvo.setFullYear(alvo.getFullYear() + 1);
+    return Math.round((alvo - base) / 86400000);
+  }
+  function quando(n) { return n === 0 ? 'é hoje' : n === 1 ? 'é amanhã' : 'faltam ' + n + ' dias'; }
+  function lembreteProximo() {
+    var perto = mem.lembretes.filter(function (l) { return faltam(l) <= 7; }).sort(function (a, b) { return faltam(a) - faltam(b); })[0];
+    return perto ? 'Lembrete: aniversário de ' + perto.quem + ', ' + quando(faltam(perto)) + '.' : '';
+  }
+  function verLembretes() {
+    var l = mem.lembretes.slice().sort(function (a, b) { return faltam(a) - faltam(b); });
+    var txt = l.length ? 'Seus lembretes:\n' + l.map(function (x) { return '• ' + x.quem + ', ' + ('0' + x.dia).slice(-2) + '/' + ('0' + x.mes).slice(-2) + ' (' + quando(faltam(x)) + ')'; }).join('\n') : 'Você ainda não tem lembretes.';
+    return r(txt + '\nEu aviso quando você abrir o site nos 7 dias antes da data.', ['Novo lembrete', 'Menu']);
+  }
+
+  function guardarDuvida(texto) {
+    var d = String(texto).slice(0, 120);
+    if (mem.duvidas.indexOf(d) < 0) { mem.duvidas.push(d); mem.duvidas = mem.duvidas.slice(-20); salvar(); }
+  }
+  function verDuvidas() {
+    if (!mem.duvidas.length) return r('Não há perguntas sem resposta guardadas.', ['Menu']);
+    var l = mem.duvidas.map(function (d) { return '• ' + d; }).join('\n');
+    return r('Perguntas que eu não soube responder:\n' + l + '\nSe quiser, envie para a equipe me ensinar.', ['Menu'], [zapLink('Olá! Perguntas que o Verix IA não soube responder:\n' + l)]);
+  }
+
+  /* ---------- voz: lê as respostas com a voz do próprio aparelho ---------- */
+  var podeFalar = !!(win.speechSynthesis && win.SpeechSynthesisUtterance);
+  function calar() { if (podeFalar) win.speechSynthesis.cancel(); }
+  function falar(texto) {
+    if (!podeFalar || !mem.voz || painel.hidden) return;
+    calar();
+    var f = new win.SpeechSynthesisUtterance(texto.replace(/[✦♥•✓]|[\uD800-\uDFFF]/g, ' '));
+    f.lang = 'pt-BR';
+    win.speechSynthesis.speak(f);
+  }
+
   /* ---------- conversas com passos ---------- */
   var fluxo = null;
   var PERGUNTAS = [
@@ -154,7 +247,7 @@
   }
   function comecarQuiz() {
     fluxo = { tipo: 'quiz', passo: 0, resp: {} };
-    return r('Bora! São três perguntas.\n' + PERGUNTAS[0].p, PERGUNTAS[0].o);
+    return r('Vamos lá! São três perguntas.\n' + PERGUNTAS[0].p, PERGUNTAS[0].o);
   }
   function seguirFluxo(bruto, t) {
     if (exato(t, ['cancelar', 'sair', 'parar', 'voltar', 'menu'])) { fluxo = null; return r('Tudo bem! O que você quer fazer?', MENU); }
@@ -184,6 +277,31 @@
         }[quem];
         return r(dica + '\nOs perfumes ainda estão “em breve”.', ['Descobrir meu perfil', 'Menu'], [link('Ver os perfumes', '/produtos.html')]);
       }
+    }
+
+    if (fluxo.tipo === 'jogo') return jogar(t);
+
+    if (fluxo.tipo === 'diario') {
+      fluxo = null;
+      mem.diario.push({ quando: Date.now(), texto: bruto.slice(0, 60) });
+      mem.diario = mem.diario.slice(-20);
+      return r('Anotado no seu diário. ✦', ['Ver diário', 'Menu']);
+    }
+    if (fluxo.tipo === 'clima') {
+      var clima = escolha(t, ['Calor', 'Ameno', 'Frio']);
+      if (!clima) return null;
+      fluxo = null;
+      return perfumeDoDia(clima);
+    }
+    if (fluxo.tipo === 'lembrete') {
+      if (!fluxo.quem) { fluxo.quem = bruto.slice(0, 30); return r('Qual é a data do aniversário? Escreva dia/mês, por exemplo 15/03.', ['Cancelar']); }
+      var d = /^\s*(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*$/.exec(bruto);
+      var dia = d && +d[1], mes = d && +d[2];
+      if (!d || mes < 1 || mes > 12 || dia < 1 || dia > new Date(2024, mes, 0).getDate()) return r('Não entendi a data. Escreva assim: 15/03.', ['Cancelar']);
+      mem.lembretes.push({ quem: fluxo.quem, dia: dia, mes: mes });
+      mem.lembretes = mem.lembretes.slice(-20);
+      fluxo = null;
+      return verLembretes();
     }
 
     if (fluxo.tipo === 'mensagem') {
@@ -222,6 +340,13 @@
     }
     if (tem(t, ['apagar memoria', 'esquece tudo', 'esqueca tudo', 'limpar conversa'])) { apagar(); return null; }
 
+    if (tem(t, ['jogo', 'jogar', 'adivinh'])) { fluxo = null; return rodada(0, 1); }
+    if (tem(t, ['anotar'])) return anotar();
+    if (tem(t, ['diario de perfume', 'meu diario', 'ver diario'])) return verDiario();
+    if (tem(t, ['perfume do dia', 'o que usar hoje', 'qual usar hoje'])) { fluxo = { tipo: 'clima' }; return r('Como está o tempo aí?', ['Calor', 'Ameno', 'Frio']); }
+    if (tem(t, ['novo lembrete'])) { fluxo = { tipo: 'lembrete' }; return r('De quem é o aniversário?', ['Cancelar']); }
+    if (tem(t, ['lembrete', 'me lembra do aniversario'])) return verLembretes();
+    if (tem(t, ['sem resposta', 'ensinar'])) return verDuvidas();
     var c = conta(bruto);
     if (c) return c;
     if (tem(t, ['que dia e hoje', 'qual a data', 'data de hoje'])) return r('Hoje é ' + new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '.', ['Menu']);
@@ -235,7 +360,7 @@
     if (tem(t, ['descobrir meu', 'quiz', 'teste de perfil', 'qual perfume combina', 'combina comigo', 'me indica', 'me recomenda', 'recomend', 'indicar', 'escolher'])) return comecarQuiz();
     if (tem(t, ['presente', 'presentear', 'aniversario', 'namorad', 'minha mae', 'meu pai', 'natal'])) {
       fluxo = { tipo: 'presente', passo: 0 };
-      return r('Que legal! Para quem é o presente?', ['Para ela', 'Para ele', 'Para mim', 'Ainda não sei']);
+      return r('Ótimo. Para quem é o presente?', ['Para ela', 'Para ele', 'Para mim', 'Ainda não sei']);
     }
     if (tem(t, ['falar com a equipe', 'atendente', 'humano', 'pessoa de verdade', 'montar mensagem', 'falar com alguem', 'whats', 'zap'])) {
       fluxo = { tipo: 'mensagem' };
@@ -273,21 +398,22 @@
 
     if (tem(t, ['dicas de perfume', 'dica'])) return r('Sobre o quê?', ['Como durar mais', 'Como guardar', 'Parfum ou Toilette', 'Famílias olfativas', 'Curiosidade']);
     if (tem(t, ['curiosidade', 'conta uma', 'me conta'])) return r(sorte(CURIOSIDADES), ['Curiosidade', 'Menu']);
-    if (tem(t, ['piada', 'me faz rir'])) return r(sorte(['Por que a pantera usa perfume? Para não ser só “mais um bicho no pedaço”. 🐾', 'Meu perfume favorito? O “Miau de Parfum”. Brincadeira, sou uma pantera séria. 😼']), ['Curiosidade', 'Menu']);
+    if (tem(t, ['piada', 'me faz rir'])) return r(sorte(['Por que a pantera usa perfume? Para não ser só “mais um bicho no pedaço”.', 'Meu perfume favorito? O “Miau de Parfum”. Brincadeira, sou uma pantera séria.']), ['Curiosidade', 'Menu']);
     if (tem(t, ['os perfumes', 'perfumes', 'catalogo', 'colecao', 'dorea', 'feminino', 'masculino', 'kit', 'frasco', 'produtos'])) return r(FRASCOS, ['Ajuda com presente', 'Descobrir meu perfil'], [link('Ver os perfumes', '/produtos.html')]);
     if (tem(t, ['instagram', 'insta', 'rede social'])) return r('Nosso Instagram é @verite.perfumes.', ['Menu'], [link('Abrir Instagram', 'https://www.instagram.com/verite.perfumes/')]);
     if (tem(t, ['privacidade', 'meus dados', 'lgpd'])) return r('A conversa fica guardada só no seu aparelho. Em perguntas gerais, o assunto é enviado à Wikipédia para pesquisar. Você pode apagar quando quiser.', ['Menu'], [link('Política de Privacidade', '/privacidade.html')]);
     if (tem(t, ['mestres', 'poster', 'cofre', 'passaporte'])) return r('Em Mestres do Perfume tem experimentos, o Passaporte do Nariz e o Cofre do Colecionador.', ['Menu'], [link('Conhecer os Mestres', '/mestres')]);
     if (tem(t, ['verite', 'a marca', 'quem somos', 'empresa'])) return r('A VERITÉ é uma casa de perfumaria: um perfume é mais do que um aroma, é uma forma de expressar quem você é.', ['Os perfumes', 'Menu'], [link('Sobre a Verité', '/sobre.html')]);
     if (tem(t, ['quem e voce', 'quem e vc', 'voce e um robo', 'vc e um robo', 'voce e uma ia', 'vc e uma ia', 'e humano'])) return r('Sou o Vérix, o mascote da Verité. Aqui sou um assistente automático, não uma pessoa. Para falar com gente de verdade, chame a equipe.', ['Falar com a equipe', 'Menu']);
-    if (tem(t, ['o que voce faz', 'o que vc faz', 'ajuda', 'menu', 'opcoes'])) return r('Eu posso:\n• descobrir seu perfil de perfume\n• ajudar com presente\n• explicar famílias, notas e cuidados\n• tirar dúvidas de pedido, entrega e troca\n• ver seu carrinho e favoritos\n• lembrar seu nome e seu gosto\n• montar a mensagem para a equipe\n• contar curiosidades\n• fazer contas\n• pesquisar outros assuntos na Wikipédia', MENU);
+    if (tem(t, ['o que voce faz', 'o que vc faz', 'ajuda', 'menu', 'opcoes'])) return r('Eu posso:\n• descobrir seu perfil de perfume\n• ajudar com presente\n• explicar famílias, notas e cuidados\n• tirar dúvidas de pedido, entrega e troca\n• ver seu carrinho e favoritos\n• lembrar seu nome e seu gosto\n• montar a mensagem para a equipe\n• jogar o Jogo do cheiro\n• guardar seu diário de perfume e lembretes de presente\n• sugerir o perfume do dia\n• mostrar “perguntas sem resposta”\n• ler as respostas em voz alta (🔈)\n• contar curiosidades\n• fazer contas\n• pesquisar outros assuntos na Wikipédia', MENU);
     if (tem(t, ['obrigad', 'valeu', 'brigad'])) return r('De nada' + nomeVirgula() + '! Estou por aqui. ✦', ['Menu']);
-    if (tem(t, ['tchau', 'ate mais', 'ate logo', 'falou'])) return r('Até logo' + nomeVirgula() + '! Volte sempre. 🐾');
+    if (tem(t, ['tchau', 'ate mais', 'ate logo', 'falou'])) return r('Até logo' + nomeVirgula() + '! Volte sempre.');
     if (tem(t, ['tudo bem', 'tudo bom', 'como vai', 'como voce esta'])) return r('Tudo ótimo! E você' + nomeVirgula() + '? Em que posso ajudar?', MENU);
     if (exato(t, ['oi', 'ola', 'eai', 'opa', 'hey']) || tem(t, ['bom dia', 'boa tarde', 'boa noite', 'oii', 'olaa'])) return r('Oi' + nomeVirgula() + '! Em que posso ajudar?', MENU);
 
     var outra = pesquisa(bruto);
-    if (outra) return outra;
+    if (outra) { outra.original = bruto; return outra; }
+    guardarDuvida(bruto);
 
     return r('Essa eu ainda não sei responder. Posso mandar sua pergunta para a equipe?', ['Menu', 'Os perfumes'], [zapLink('Olá! Vim pelo Verix IA e tenho uma dúvida: ' + bruto.slice(0, 300))]);
   }
@@ -348,6 +474,7 @@
     setTimeout(function () {
       if (minha === fila) digitando.hidden = true;
       registrar({ eu: false, texto: resp.texto, links: resp.links });
+      falar(resp.texto);
       if (minha === fila) chips(resp.chips);
     }, Math.min(350 + resp.texto.length * 4, 1100));
   }
@@ -368,16 +495,22 @@
     if (!resp.busca) return responder(resp);
     var minha = ++fila;
     digitando.hidden = false; corpo.scrollTop = corpo.scrollHeight;
-    buscar(resp.busca, function (achado) { if (minha === fila) responder(achado); });
+    buscar(resp.busca, function (achado) {
+      if (achado.falhou && resp.original) guardarDuvida(resp.original);
+      if (minha === fila) responder(achado);
+    });
   }
   function saudar() {
     var texto = mem.nome
-      ? 'Que bom te ver de novo, ' + mem.nome + '! ✦' + (mem.gosto ? ' Ainda curtindo a família ' + mem.gosto + '?' : '') + ' Como posso ajudar?'
-      : 'Oi! Eu sou o Vérix, da Verité. 🐾\nPosso ajudar a escolher um perfume, tirar dúvidas ou chamar a equipe. Como você se chama? (escreva “meu nome é …”)';
+      ? 'Olá, ' + mem.nome + '! Que bom ter você de volta. ✦ Como posso ajudar?'
+      : 'Olá! Sou o Vérix, assistente virtual da Verité.\nPosso indicar perfumes, tirar dúvidas sobre pedidos e chamar a equipe. Se quiser, diga “meu nome é …”.';
+    var aviso = lembreteProximo();
+    if (aviso) texto += '\n\n' + aviso;
     responder(r(texto, MENU));
   }
   function apagar() {
-    mem = { nome: '', perfil: null, gosto: '', hist: [] };
+    mem = vazia();
+    calar();
     fluxo = null; fila++;
     try { win.localStorage.removeItem(CHAVE); } catch (e) { }
     corpo.textContent = ''; digitando.hidden = true; chips([]);
@@ -404,6 +537,7 @@
   }
   function fechar() {
     painel.hidden = true;
+    calar();
     doc.documentElement.classList.remove('vxia-aberto', 'vxia-tudo');
     painel.classList.remove('cheia');
     var tc = painel.querySelector('.vxia-cheia');
@@ -428,7 +562,7 @@
     foto('', botao);
     el('span', '', botao, 'Falar com o Vérix');
 
-    convite = el('button', 'vxia-convite', raiz, 'Oi! Eu sou o Vérix. Posso te ajudar? 🐾');
+    convite = el('button', 'vxia-convite', raiz, 'Olá! Sou o Vérix. Posso ajudar?');
     convite.type = 'button'; convite.hidden = true;
 
     painel = el('div', 'vxia-painel', raiz);
@@ -443,9 +577,19 @@
     var selo = el('i', 'vxia-selo', nome, '✓');
     selo.title = 'Assistente oficial da Verité';
     selo.setAttribute('role', 'img'); selo.setAttribute('aria-label', 'certificado: assistente oficial da Verité');
-    el('span', '', quem, 'assistente automático · online');
+    el('span', '', quem, 'Assistente virtual da Verité');
     var lixo = el('button', 'vxia-acao', topo, 'Apagar');
     lixo.type = 'button'; lixo.setAttribute('aria-label', 'Apagar conversa e memória');
+    if (podeFalar) {
+      var voz = el('button', 'vxia-acao', topo, mem.voz ? '🔊' : '🔈');
+      voz.type = 'button'; voz.setAttribute('aria-label', 'Ler as respostas em voz alta'); voz.setAttribute('aria-pressed', String(mem.voz));
+      voz.addEventListener('click', function () {
+        mem.voz = !mem.voz; salvar();
+        voz.textContent = mem.voz ? '🔊' : '🔈'; voz.setAttribute('aria-pressed', String(mem.voz));
+        if (mem.voz) { var u = corpo.querySelectorAll('.vxia-msg.ele p'); if (u.length) falar(u[u.length - 1].textContent); }
+        else calar();
+      });
+    }
     var cheia = el('button', 'vxia-acao vxia-cheia', topo, '⛶');
     cheia.type = 'button'; cheia.setAttribute('aria-label', 'Tela cheia'); cheia.setAttribute('aria-pressed', 'false');
     cheia.addEventListener('click', function () {
@@ -480,7 +624,12 @@
     botao.addEventListener('click', function () { if (painel.hidden) abrir(); else fechar(); });
     convite.addEventListener('click', abrir);
     x.addEventListener('click', function () { fechar(); botao.focus(); });
-    lixo.addEventListener('click', apagar);
+    var certeza = 0;
+    lixo.addEventListener('click', function () {
+      if (certeza) { clearTimeout(certeza); certeza = 0; lixo.textContent = 'Apagar'; return apagar(); }
+      lixo.textContent = 'Apagar tudo?';
+      certeza = setTimeout(function () { certeza = 0; lixo.textContent = 'Apagar'; }, 4000);
+    });
     form.addEventListener('submit', function (e) {
       e.preventDefault(); var v = campo.value; campo.value = ''; enviar(v);
     });
@@ -495,7 +644,8 @@
     if (!ja) {
       setTimeout(function () {
         if (!painel.hidden) return;
-        if (mem.nome) convite.textContent = 'Oi de novo, ' + mem.nome + '! Precisa de ajuda? 🐾';
+        if (mem.nome) convite.textContent = 'Olá, ' + mem.nome + '. Posso ajudar?';
+        if (lembreteProximo()) convite.textContent = lembreteProximo();
         convite.hidden = false;
         try { win.sessionStorage.setItem('verite-vxia', '1'); } catch (e) { }
         setTimeout(function () { convite.hidden = true; }, 9000);
