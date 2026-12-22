@@ -94,3 +94,22 @@ html.vxia-tudo, html.vxia-tudo body{overflow:hidden}
 .vxia-quem strong{white-space:nowrap}
 .vxia-quem span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .vxia-chips{max-height:82px}
+
+/* cartão do perfil */
+.vxia-cartao{margin-top:8px}
+.vxia .vxia-cartao img{display:block; width:220px; max-width:100%; height:auto; border-radius:10px}
+.vxia-tema{font-size:17px!important; line-height:1}
+/* modo claro */
+.vxia-painel.claro{background:#faf7f0; color:#1b1a17}
+.vxia-painel.claro .vxia-topo, .vxia-painel.claro .vxia-form{background:#efe9dc}
+.vxia-painel.claro .vxia-quem strong{color:#3d2f10}
+.vxia-painel.claro .vxia-quem span{color:#24602f}
+.vxia-painel.claro .vxia-acao{color:#3f3a30}
+.vxia-painel.claro .vxia-msg.ele{background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.vxia-painel.claro .vxia-msg.eu{background:#f1e2b8}
+.vxia-painel.claro .vxia-msg time, .vxia-painel.claro .vxia-digitando{color:#5f594d}
+.vxia-painel.claro .vxia-link, .vxia-painel.claro .vxia-chip{color:#59420f; border-color:#9a7b35}
+.vxia-painel.claro .vxia-form input{background:#fff; color:#141416; border-color:#bdb3a0}
+.vxia-painel.claro .vxia-anel img{border-color:#faf7f0!important}
+.vxia-painel.claro .vxia-cartoes button{background:#fff; color:#1b1a17; border-color:#d5ccb8}
+.vxia-painel.claro .vxia-ola strong{background-image:linear-gradient(90deg,#1c55c4,#6a2fd1,#c2286a)}

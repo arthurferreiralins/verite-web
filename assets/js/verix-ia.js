@@ -20,7 +20,7 @@
   var MAX_HIST = 80;
 
   /* ---------- memória ---------- */
-  function vazia() { return { nome: '', perfil: null, gosto: '', hist: [], diario: [], lembretes: [], duvidas: [], recorde: 0, voz: false, piper: false }; }
+  function vazia() { return { nome: '', perfil: null, gosto: '', hist: [], diario: [], lembretes: [], duvidas: [], recorde: 0, voz: false, piper: false, claro: false, querido: '' }; }
   var mem = vazia();
   function carregar() {
     try {
@@ -34,6 +34,8 @@
         mem.recorde = Number(m.recorde) || 0;
         mem.voz = m.voz === true;
         mem.piper = m.piper === true;
+        mem.claro = m.claro === true;
+        mem.querido = typeof m.querido === 'string' ? m.querido : '';
       }
     } catch (e) { /* sem armazenamento: segue sem memória */ }
   }
@@ -81,9 +83,72 @@
   ];
 
   function r(texto, chips, links) { return { texto: texto, chips: chips || [], links: links || [] }; }
-  var MENU = ['Descobrir meu perfil', 'Perfume do dia', 'Jogo do cheiro', 'Diário de perfume', 'Lembrete de presente', 'Ajuda com presente', 'Os perfumes', 'Entrega e troca', 'Dicas de perfume', 'Falar com a equipe'];
+  var MENU = ['Descobrir meu perfil', 'Perfume do dia', 'Jogo do cheiro', 'Diário de perfume', 'Lembrete de presente', 'Ajuda com presente', 'Avise-me do lançamento', 'Meu cartão', 'Conhecer o site', 'Os perfumes', 'Entrega e troca', 'Dicas de perfume', 'Falar com a equipe'];
   function link(rotulo, href) { return { rotulo: rotulo, href: href }; }
   function zapLink(msg) { return link('Abrir no WhatsApp', 'https://wa.me/' + ZAP + '?text=' + encodeURIComponent(msg)); }
+
+  /* ---------- avise-me, guia do site e cartão do perfil ---------- */
+  var AVISOS = { 'Doréa': '/perfume-dorea.html', 'Feminino': '/perfume-feminino.html', 'Masculino': '/perfume-masculino.html', 'Kit': '/perfume-kit.html' };
+  function aviseMe(qual) {
+    if (!Object.prototype.hasOwnProperty.call(AVISOS, qual)) { fluxo = { tipo: 'avise' }; return r('De qual perfume você quer ser avisado?', Object.keys(AVISOS)); }
+    mem.querido = qual;
+    return r('Na página do ' + (qual === 'Kit' ? 'Kit Verité' : 'Verité ' + qual) + ' tem o “Avise-me”. O cadastro é feito lá, não aqui na conversa.', ['Outro perfume', 'Menu'], [link('Abrir o Avise-me', AVISOS[qual])]);
+  }
+  var GUIA = [
+    [['meu frasco', 'montar frasco', 'montar um frasco', 'montar o frasco'], 'Em “Meu Frasco” você monta um frasco em 3D.', 'Montar meu frasco', '/mestres#meu-frasco'],
+    [['passaporte'], 'No Passaporte do Nariz você conquista 8 selos.', 'Abrir o Passaporte', '/mestres#passaporte'],
+    [['cofre'], 'O Cofre do Colecionador fica em Mestres do Perfume.', 'Abrir o Cofre', '/mestres#cofre'],
+    [['mestres', 'poster'], 'Mestres do Perfume conta sobre quem cria perfumes e tem experimentos.', 'Conhecer os Mestres', '/mestres'],
+    [['guia de fragr'], 'O Guia de Fragrâncias explica famílias, notas e cuidados.', 'Abrir o Guia', '/guia-de-fragrancias.html'],
+    [['central de ajuda'], 'A Central de Ajuda reúne as respostas do site.', 'Abrir a Central', '/central']
+  ];
+  var PASSEIO = ['Montar meu frasco', 'Passaporte do Nariz', 'Cofre', 'Mestres', 'Guia de Fragrâncias', 'Central de Ajuda'];
+  function cofreAberto() { try { return win.localStorage.getItem('verite_mestres_poster') === '1'; } catch (e) { return false; } }
+  function guia(t) {
+    for (var i = 0; i < GUIA.length; i++) if (tem(t, GUIA[i][0])) {
+      /* frasco, passaporte e cofre ficam dentro do Cofre, que só abre com o pôster */
+      var trancado = /#(meu-frasco|passaporte|cofre)$/.test(GUIA[i][3]) && !cofreAberto();
+      return r(GUIA[i][1] + (trancado ? '\nEle fica no Cofre do Colecionador, que abre para quem tem o pôster dos Mestres: é só escanear.' : ''), ['Conhecer o site', 'Menu'],
+        [link(trancado ? 'Ver o Cofre' : GUIA[i][2], trancado ? '/mestres#cofre' : GUIA[i][3])]);
+    }
+    if (tem(t, ['conhecer o site', 'guia do site', 'o que tem no site'])) return r('Para onde você quer ir?', PASSEIO);
+    return null;
+  }
+  function meuCartao() {
+    if (!mem.perfil) { var q = comecarQuiz(); q.texto = 'Para o cartão eu preciso do seu perfil.\n' + q.texto; return q; }
+    var c = r('Pronto, este é o seu cartão. ✦', ['Menu']);
+    c.cartao = { nome: mem.nome, familia: mem.perfil.familia, intensidade: mem.perfil.intensidade, ocasiao: mem.perfil.ocasiao };
+    return c;
+  }
+  function desenharCartao(d, pai) {
+    var quadro = el('canvas', '', null); quadro.width = 720; quadro.height = 900;
+    var g = quadro.getContext && quadro.getContext('2d');
+    if (!g) return;
+    var caixa = el('div', 'vxia-cartao', pai), img = el('img', '', caixa), baixar = el('a', 'vxia-link', caixa, 'Salvar cartão');
+    img.alt = 'Cartão do perfil: ' + d.familia + ', ' + d.intensidade + ', ' + d.ocasiao;
+    var pantera = new win.Image();
+    function pintar() {
+      var fundo = g.createLinearGradient(0, 0, 720, 900); fundo.addColorStop(0, '#1d1b17'); fundo.addColorStop(1, '#0b0b0c');
+      g.fillStyle = fundo; g.fillRect(0, 0, 720, 900);
+      g.strokeStyle = '#d9bd85'; g.lineWidth = 3; g.strokeRect(30, 30, 660, 840);
+      g.textAlign = 'center';
+      function escreve(txt, y, tam, cor) { g.fillStyle = cor; g.font = tam + 'px Georgia, serif'; g.fillText(txt, 360, y, 600); }
+      escreve('VERITÉ', 110, 46, '#d9bd85');
+      if (pantera.naturalWidth) {
+        g.save(); g.beginPath(); g.arc(360, 300, 140, 0, Math.PI * 2); g.clip();
+        g.drawImage(pantera, 220, 160, 280, 280); g.restore();
+        g.beginPath(); g.arc(360, 300, 142, 0, Math.PI * 2); g.stroke();
+      }
+      escreve(d.nome ? 'Perfil de ' + d.nome : 'Meu perfil de perfume', 530, 32, '#f3efe6');
+      escreve(d.familia, 640, 86, '#f1e3bf');
+      escreve(d.intensidade + ' · ' + d.ocasiao, 710, 34, '#cfc8b8');
+      escreve('veriteperfumes.com.br', 830, 26, '#bdb6a6');
+      img.src = quadro.toDataURL('image/png');
+      baixar.href = img.src; baixar.download = 'meu-perfil-verite.png';
+    }
+    img.onload = function () { corpo.scrollTop = corpo.scrollHeight; };
+    pantera.onload = pintar; pantera.onerror = pintar; pantera.src = FOTO;
+  }
 
   /* ---------- contas, data e pesquisa ---------- */
   function conta(bruto) {
@@ -325,7 +390,7 @@
       if (fluxo.passo < PERGUNTAS.length) return r(PERGUNTAS[fluxo.passo].p, PERGUNTAS[fluxo.passo].o);
       mem.perfil = fluxo.resp; mem.gosto = fluxo.resp.familia; fluxo = null;
       return r('Seu perfil Verité' + nomeVirgula() + ': ' + mem.perfil.familia + ', ' + mem.perfil.intensidade.toLowerCase() + ', para ' + mem.perfil.ocasiao.toLowerCase() + '. ✦\n' + FAMILIAS[mem.perfil.familia].txt + '\nGuardei na memória. As fragrâncias estão a caminho.',
-        ['Os perfumes', 'Ajuda com presente', 'Menu'], [link('Avise-me quando chegar', '/index.html#lancamento')]);
+        ['Meu cartão', 'Avise-me do lançamento', 'Os perfumes', 'Menu']);
     }
 
     if (fluxo.tipo === 'presente') {
@@ -343,6 +408,12 @@
       }
     }
 
+    if (fluxo.tipo === 'avise') {
+      var qual = escolha(t, Object.keys(AVISOS));
+      if (!qual) return null;
+      fluxo = null;
+      return aviseMe(qual);
+    }
     if (fluxo.tipo === 'jogo') return jogar(t);
 
     if (fluxo.tipo === 'diario') {
@@ -402,6 +473,13 @@
       else if (mem.gosto) l.push('• Você gosta de: ' + mem.gosto);
       return r((l.length ? 'Eu lembro disto:\n' + l.join('\n') : 'Ainda não sei nada sobre você.') + '\nTudo fica só neste aparelho. Para apagar, toque em “Apagar” lá em cima.', ['Menu']);
     }
+    var falou = escolha(t, Object.keys(AVISOS).slice(0, 3)) || (exato(t, ['kit']) || tem(t, ['kit verite']) ? 'Kit' : '');
+    if (falou) mem.querido = falou;
+    if (tem(t, ['outro perfume'])) return aviseMe('');
+    if (tem(t, ['avise', 'me avisa', 'quero ser avisad', 'lista de espera'])) return aviseMe(falou || mem.querido);
+    if (tem(t, ['meu cartao', 'cartao do perfil', 'cartao do meu perfil']) && t.indexOf('clube') < 0 && t.indexOf('cred') < 0) return meuCartao();
+    var lugar = guia(t);
+    if (lugar) return lugar;
     if (tem(t, ['apagar memoria', 'esquece tudo', 'esqueca tudo', 'limpar conversa'])) { apagar(); return null; }
 
     if (tem(t, ['jogo', 'jogar', 'adivinh'])) { fluxo = null; return rodada(0, 1); }
@@ -451,7 +529,7 @@
     if (tem(t, ['entrega', 'enviar', 'envio', 'correio', 'receber'])) return r('Depois de fechar o carrinho, a equipe confirma a disponibilidade, calcula o frete da sua região e combina o prazo com você.', ['Frete e prazo', 'Menu'], [link('Página de Entregas', '/entregas.html')]);
 
     if (tem(t, ['preco', 'quanto custa', 'quanto e', 'valor', 'caro', 'barato', 'desconto', 'cupom', 'promocao'])) return r('Ainda não há preços publicados. Quem é do Clube Verité pode aplicar cupons no carrinho. Entre na lista de espera para saber primeiro.', ['Clube Verité', 'Menu'], [link('Lista de espera', '/index.html#lancamento')]);
-    if (tem(t, ['lancamento', 'lanca', 'quando chega', 'quando vai', 'quando sai', 'estoque', 'disponivel', 'avise', 'lista de espera'])) return r('Ainda não temos data definida. As novidades saem aqui no site e no Instagram @verite.perfumes.', ['Os perfumes', 'Menu'], [link('Avise-me', '/index.html#lancamento')]);
+    if (tem(t, ['lancamento', 'lanca', 'quando chega', 'quando vai', 'quando sai', 'estoque', 'disponivel'])) return r('Ainda não temos data definida. As novidades saem aqui no site e no Instagram @verite.perfumes.', ['Avise-me do lançamento', 'Os perfumes', 'Menu']);
     if (tem(t, ['clube', 'pontos', 'membro', 'codigo'])) return r('O Clube Verité é a área de membros: cartão digital, pontos, benefícios, cupons e novidades. Dá para criar conta sem código. Quem recebe um cartão Verité ativa o código.', ['Menu'], [link('Entrar no Clube', '/clube')]);
 
     if (tem(t, ['durar', 'duracao', 'fixa', 'aplicar', 'borrif', 'passar o perfume', 'como usar', 'como passar'])) return r('Para durar mais:\n• passe na pele hidratada\n• use punhos, pescoço e atrás das orelhas\n• borrife a uns 15 a 20 cm\n• sem exagero: poucas borrifadas bastam', ['Como guardar', 'Menu'], [link('Guia de Fragrâncias', '/guia-de-fragrancias.html')]);
@@ -469,10 +547,9 @@
     if (tem(t, ['os perfumes', 'perfumes', 'catalogo', 'colecao', 'dorea', 'feminino', 'masculino', 'kit', 'frasco', 'produtos'])) return r(FRASCOS, ['Ajuda com presente', 'Descobrir meu perfil'], [link('Ver os perfumes', '/produtos.html')]);
     if (tem(t, ['instagram', 'insta', 'rede social'])) return r('Nosso Instagram é @verite.perfumes.', ['Menu'], [link('Abrir Instagram', 'https://www.instagram.com/verite.perfumes/')]);
     if (tem(t, ['privacidade', 'meus dados', 'lgpd'])) return r('A conversa fica guardada só no seu aparelho. Em perguntas gerais, o assunto é enviado à Wikipédia para pesquisar. Você pode apagar quando quiser.', ['Menu'], [link('Política de Privacidade', '/privacidade.html')]);
-    if (tem(t, ['mestres', 'poster', 'cofre', 'passaporte'])) return r('Em Mestres do Perfume tem experimentos, o Passaporte do Nariz e o Cofre do Colecionador.', ['Menu'], [link('Conhecer os Mestres', '/mestres')]);
     if (tem(t, ['verite', 'a marca', 'quem somos', 'empresa'])) return r('A VERITÉ é uma casa de perfumaria: um perfume é mais do que um aroma, é uma forma de expressar quem você é.', ['Os perfumes', 'Menu'], [link('Sobre a Verité', '/sobre.html')]);
     if (tem(t, ['quem e voce', 'quem e vc', 'voce e um robo', 'vc e um robo', 'voce e uma ia', 'vc e uma ia', 'e humano'])) return r('Sou o Vérix, o mascote da Verité. Aqui sou um assistente automático, não uma pessoa. Para falar com gente de verdade, chame a equipe.', ['Falar com a equipe', 'Menu']);
-    if (tem(t, ['o que voce faz', 'o que vc faz', 'ajuda', 'menu', 'opcoes'])) return r('Eu posso:\n• descobrir seu perfil de perfume\n• ajudar com presente\n• explicar famílias, notas e cuidados\n• tirar dúvidas de pedido, entrega e troca\n• ver seu carrinho e favoritos\n• lembrar seu nome e seu gosto\n• montar a mensagem para a equipe\n• jogar o Jogo do cheiro\n• guardar seu diário de perfume e lembretes de presente\n• sugerir o perfume do dia\n• mostrar “perguntas sem resposta”\n• ler as respostas em voz alta (🔈)\n• contar curiosidades\n• fazer contas\n• pesquisar outros assuntos na Wikipédia', MENU);
+    if (tem(t, ['o que voce faz', 'o que vc faz', 'ajuda', 'menu', 'opcoes'])) return r('Eu posso:\n• descobrir seu perfil de perfume\n• ajudar com presente\n• explicar famílias, notas e cuidados\n• tirar dúvidas de pedido, entrega e troca\n• ver seu carrinho e favoritos\n• lembrar seu nome e seu gosto\n• montar a mensagem para a equipe\n• jogar o Jogo do cheiro\n• guardar seu diário de perfume e lembretes de presente\n• sugerir o perfume do dia\n• mostrar “perguntas sem resposta”\n• ler as respostas em voz alta (🔈)\n• levar você ao “Avise-me” de um perfume\n• mostrar as partes do site\n• criar o cartão do seu perfil\n• contar curiosidades\n• fazer contas\n• pesquisar outros assuntos na Wikipédia', MENU);
     if (tem(t, ['obrigad', 'valeu', 'brigad'])) return r('De nada' + nomeVirgula() + '! Estou por aqui. ✦', ['Menu']);
     if (tem(t, ['tchau', 'ate mais', 'ate logo', 'falou'])) return r('Até logo' + nomeVirgula() + '! Volte sempre.');
     if (tem(t, ['tudo bem', 'tudo bom', 'como vai', 'como voce esta'])) return r('Tudo ótimo! E você' + nomeVirgula() + '? Em que posso ajudar?', MENU);
@@ -527,6 +604,7 @@
       if (/^https/.test(l.href)) { a.target = '_blank'; a.rel = 'noopener'; }
       else a.addEventListener('click', function () { fechar(); });
     });
+    if (msg.cartao && msg.cartao.familia) desenharCartao(msg.cartao, b);
     el('time', '', b, hora(msg.quando));
     corpo.scrollTop = corpo.scrollHeight;
   }
@@ -551,7 +629,7 @@
     digitando.hidden = false; corpo.scrollTop = corpo.scrollHeight;
     setTimeout(function () {
       if (minha === fila) digitando.hidden = true;
-      registrar({ eu: false, texto: resp.texto, links: resp.links });
+      registrar({ eu: false, texto: resp.texto, links: resp.links, cartao: resp.cartao });
       falar(resp.texto);
       if (minha === fila) chips(resp.chips);
     }, Math.min(350 + resp.texto.length * 4, 1100));
@@ -586,8 +664,15 @@
     if (aviso) texto += '\n\n' + aviso;
     responder(r(texto, MENU));
   }
+  function pintarTema() {
+    if (!painel) return;
+    painel.classList.toggle('claro', mem.claro);
+    var b = painel.querySelector('.vxia-tema');
+    if (b) { b.textContent = mem.claro ? '☾' : '☀'; b.setAttribute('aria-label', mem.claro ? 'Usar modo escuro' : 'Usar modo claro'); }
+  }
   function apagar() {
     mem = vazia();
+    pintarTema();
     calar();
     fluxo = null; fila++;
     try { win.localStorage.removeItem(CHAVE); } catch (e) { }
@@ -671,6 +756,10 @@
         var u = corpo.querySelectorAll('.vxia-msg.ele p'); if (u.length) falar(u[u.length - 1].textContent);
       });
     }
+    var tema = el('button', 'vxia-acao vxia-tema', topo);
+    tema.type = 'button';
+    tema.addEventListener('click', function () { mem.claro = !mem.claro; salvar(); pintarTema(); });
+    pintarTema();
     var cheia = el('button', 'vxia-acao vxia-cheia', topo, '⛶');
     cheia.type = 'button'; cheia.setAttribute('aria-label', 'Tela cheia'); cheia.setAttribute('aria-pressed', 'false');
     cheia.addEventListener('click', function () {
