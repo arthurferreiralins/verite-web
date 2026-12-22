@@ -39,6 +39,7 @@ const clubRewards = require('../_handlers/admin/clubRewards');
 const clubGifts = require('../_handlers/admin/clubGifts');
 const clubNews = require('../_handlers/admin/clubNews');
 const clubCoupons = require('../_handlers/admin/clubCoupons');
+const planning = require('../_handlers/admin/planning');
 
 const routes = {
   login, logout, me, dashboard, products, upload, leads, messages, content, faq, settings, seo,
@@ -55,6 +56,7 @@ const routes = {
   'club-gifts': clubGifts,
   'club-news': clubNews,
   'club-coupons': clubCoupons,
+  planning,
 };
 
 module.exports = async function handler(req, res) {

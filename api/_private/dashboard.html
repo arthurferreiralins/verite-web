@@ -7,6 +7,7 @@
 <title>Painel Administrativo &mdash; VERITÉ</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png"/>
 <link rel="stylesheet" href="/painel/assets/css/admin.css"/>
+<link rel="stylesheet" href="/painel/assets/css/planejamento.css"/>
 </head>
 <body>
 
@@ -18,6 +19,8 @@
     </div>
     <ul class="sidebar-nav">
       <li><a href="#dashboard" data-route="dashboard">Dashboard</a></li>
+      <li><a href="#planejamento" data-route="planejamento">Planejamento 2027</a></li>
+      <li><a href="#equipe" data-route="equipe">Equipe Verité</a></li>
       <li><a href="#produtos" data-route="produtos">Produtos</a></li>
       <li><a href="#categorias" data-route="categorias">Categorias</a></li>
       <li><a href="#producao" data-route="producao">Produção</a></li>
@@ -76,6 +79,51 @@
         <div id="dashboard-alerts" class="activity-list"></div>
         <h2 class="dashboard-activity-title">Atividade recente</h2>
         <div id="dashboard-activity" class="activity-list"></div>
+      </section>
+
+      <!-- ===================== Planejamento 2027 ===================== -->
+      <section id="section-planejamento" class="admin-section" data-section="planejamento" hidden>
+        <div class="section-toolbar">
+          <div>
+            <h1>Planejamento 2027</h1>
+            <p class="section-sub">Metas, tarefas, finanças, projetos e decisões do ano. Tudo é salvo no banco de dados.</p>
+          </div>
+          <div class="toolbar-actions">
+            <button id="plan-import-btn" class="btn-ghost" type="button">Importar plano</button>
+            <button id="plan-refresh-btn" class="btn-ghost" type="button">Atualizar</button>
+          </div>
+        </div>
+        <div id="plan-alert" class="plan-alert" role="alert" hidden></div>
+        <div class="tabs" id="plan-tabs" role="tablist" aria-label="Seções do planejamento">
+          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-plan-tab="painel">Painel</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-plan-tab="calendario">Calendário</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-plan-tab="tarefas">Tarefas</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-plan-tab="metas">Metas</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-plan-tab="financeiro">Financeiro</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-plan-tab="projetos">Projetos, produtos e campanhas</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-plan-tab="decisoes">Decisões</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-plan-tab="historico">Histórico</button>
+        </div>
+        <div id="plan-loading" class="plan-loading" hidden>Carregando o planejamento…</div>
+        <div data-plan-panel="painel" id="plan-panel-painel"></div>
+        <div data-plan-panel="calendario" id="plan-panel-calendario" hidden></div>
+        <div data-plan-panel="tarefas" id="plan-panel-tarefas" hidden></div>
+        <div data-plan-panel="metas" id="plan-panel-metas" hidden></div>
+        <div data-plan-panel="financeiro" id="plan-panel-financeiro" hidden></div>
+        <div data-plan-panel="projetos" id="plan-panel-projetos" hidden></div>
+        <div data-plan-panel="decisoes" id="plan-panel-decisoes" hidden></div>
+        <div data-plan-panel="historico" id="plan-panel-historico" hidden></div>
+      </section>
+
+      <!-- ===================== Equipe Verité ===================== -->
+      <section id="section-equipe" class="admin-section" data-section="equipe" hidden>
+        <div class="section-toolbar">
+          <div>
+            <h1>Equipe Verité</h1>
+            <p class="section-sub">Quem constrói a Verité, e como a colaboração funciona.</p>
+          </div>
+        </div>
+        <div id="equipe-content"></div>
       </section>
 
       <section id="section-produtos" class="admin-section" data-section="produtos" hidden>
@@ -1364,6 +1412,41 @@
   </div>
 </div>
 
+<div id="plan-modal" class="modal-overlay" hidden>
+  <div class="modal plan-modal" role="dialog" aria-modal="true" aria-labelledby="plan-modal-title">
+    <h2 id="plan-modal-title" class="plan-modal-title"></h2>
+    <form id="plan-modal-form" novalidate>
+      <div id="plan-modal-fields" class="plan-form-grid"></div>
+      <p id="plan-modal-error" class="form-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" id="plan-modal-cancel" class="btn-ghost">Cancelar</button>
+        <button type="submit" class="btn-primary"><span class="btn-label">Salvar</span><span class="spinner" aria-hidden="true" hidden></span></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="plan-import-modal" class="modal-overlay" hidden>
+  <div class="modal plan-modal" role="dialog" aria-modal="true" aria-labelledby="plan-import-title">
+    <h2 id="plan-import-title" class="plan-modal-title">Importar plano</h2>
+    <p class="plan-help">Cole aqui o plano em JSON (por exemplo, o que o ChatGPT preparar a partir do PDF). Nada é gravado se houver algum erro: o painel mostra qual registro está errado.</p>
+    <div class="plan-import-tools">
+      <button type="button" id="plan-import-copy" class="btn-ghost">Copiar instruções e modelo para o ChatGPT</button>
+      <span id="plan-import-copied" class="plan-help" hidden>Copiado.</span>
+    </div>
+    <div class="field">
+      <label for="plan-import-text">Plano em JSON</label>
+      <textarea id="plan-import-text" rows="12" spellcheck="false" placeholder='{ "items": [], "goals": [], "tasks": [], "decisions": [], "finance": [] }'></textarea>
+    </div>
+    <p id="plan-import-error" class="form-error" role="alert" hidden></p>
+    <div class="modal-actions">
+      <button type="button" id="plan-import-cancel" class="btn-ghost">Cancelar</button>
+      <button type="button" id="plan-import-go" class="btn-primary"><span class="btn-label">Validar e importar</span><span class="spinner" aria-hidden="true" hidden></span></button>
+    </div>
+  </div>
+</div>
+
 <script src="/painel/assets/js/admin.js"></script>
+<script src="/painel/assets/js/planejamento.js"></script>
 </body>
 </html>

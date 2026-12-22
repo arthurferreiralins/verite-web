@@ -606,3 +606,93 @@ Atendimento prioritário.'),
   ('master', 'Verité Master', 300, 1, 5, 'Vantagens premium.
 Acesso antecipado a lançamentos.')
 ON CONFLICT (slug) DO NOTHING;
+
+-- ============================================================
+-- Planejamento 2027 (2026-12-22): metas, tarefas, financeiro mensal,
+-- projetos/produtos/campanhas, decisões e histórico de alterações — seção
+-- "Planejamento 2027" do painel. Tabelas NOVAS, nada existente é alterado;
+-- idempotente. A rota api/_handlers/admin/planning.js também cria estas
+-- tabelas sozinha na primeira chamada (CREATE TABLE IF NOT EXISTS); este
+-- bloco existe para quem preferir aplicar à mão no Neon.
+-- plan_finance.month = 0 guarda a meta do ano inteiro.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS plan_items (
+  id SERIAL PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('projeto','produto','campanha')),
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente','em_andamento','concluida')),
+  start_date DATE,
+  end_date DATE,
+  budget NUMERIC(14,2),
+  spent NUMERIC(14,2) NOT NULL DEFAULT 0,
+  owner TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS plan_goals (
+  id SERIAL PRIMARY KEY,
+  year INTEGER NOT NULL DEFAULT 2027,
+  month INTEGER CHECK (month BETWEEN 1 AND 12),
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  target_value NUMERIC(14,2),
+  current_value NUMERIC(14,2) NOT NULL DEFAULT 0,
+  unit TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente','em_andamento','concluida')),
+  owner TEXT NOT NULL DEFAULT '',
+  item_id INTEGER REFERENCES plan_items(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_plan_goals_year_month ON plan_goals (year, month);
+CREATE TABLE IF NOT EXISTS plan_tasks (
+  id SERIAL PRIMARY KEY,
+  year INTEGER NOT NULL DEFAULT 2027,
+  month INTEGER NOT NULL CHECK (month BETWEEN 1 AND 12),
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente','em_andamento','concluida')),
+  priority TEXT NOT NULL DEFAULT 'media' CHECK (priority IN ('baixa','media','alta')),
+  due_date DATE,
+  owner TEXT NOT NULL DEFAULT '',
+  goal_id INTEGER REFERENCES plan_goals(id) ON DELETE SET NULL,
+  item_id INTEGER REFERENCES plan_items(id) ON DELETE SET NULL,
+  completed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_plan_tasks_year_month ON plan_tasks (year, month);
+CREATE TABLE IF NOT EXISTS plan_finance (
+  year INTEGER NOT NULL,
+  month INTEGER NOT NULL CHECK (month BETWEEN 0 AND 12),
+  revenue_goal NUMERIC(14,2),
+  revenue_actual NUMERIC(14,2),
+  cost_budget NUMERIC(14,2),
+  cost_actual NUMERIC(14,2),
+  notes TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (year, month)
+);
+CREATE TABLE IF NOT EXISTS plan_decisions (
+  id SERIAL PRIMARY KEY,
+  decided_at DATE NOT NULL DEFAULT CURRENT_DATE,
+  title TEXT NOT NULL,
+  decision TEXT NOT NULL,
+  rationale TEXT NOT NULL DEFAULT '',
+  decided_by TEXT NOT NULL DEFAULT 'arthur',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS plan_history (
+  id SERIAL PRIMARY KEY,
+  entity_type TEXT NOT NULL,
+  entity_id INTEGER,
+  action TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  changes JSONB,
+  admin_email TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_plan_history_created ON plan_history (id DESC);

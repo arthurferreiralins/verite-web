@@ -266,7 +266,7 @@
   sidebarScrim.addEventListener('click', closeSidebar);
 
   /* ============================ Routing ============================ */
-  var ROUTES = ['dashboard', 'produtos', 'categorias', 'producao', 'estoque', 'financeiro', 'pedidos', 'clientes', 'clube', 'leads', 'mensagens', 'conteudo', 'faq', 'midia', 'seo', 'aparencia', 'configuracoes', 'minha-conta'];
+  var ROUTES = ['dashboard', 'planejamento', 'equipe', 'produtos', 'categorias', 'producao', 'estoque', 'financeiro', 'pedidos', 'clientes', 'clube', 'leads', 'mensagens', 'conteudo', 'faq', 'midia', 'seo', 'aparencia', 'configuracoes', 'minha-conta'];
   var loaders = {};
   var currentActiveRoute = null;
 
@@ -3019,6 +3019,10 @@
     });
   });
   loaders['minha-conta'] = function(){ loadConta(); };
+
+  /* Ponte para módulos carregados depois deste arquivo (Planejamento 2027 e
+     Equipe Verité, em planejamento.js). Só expõe o que eles precisam. */
+  window.VeriteAdmin = { api: api, showToast: showToast, confirmDialog: confirmDialog, loaders: loaders, setLoading: setLoading };
 
   /* ============================ Boot ============================ */
   function boot(){
