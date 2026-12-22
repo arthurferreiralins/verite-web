@@ -30,10 +30,12 @@
     document.body.appendChild(ring);
     document.documentElement.classList.add('has-custom-cursor');
 
-    var tx = -100, ty = -100, rx = -100, ry = -100, shown = false;
+    var tx = -100, ty = -100, rx = -100, ry = -100, shown = false, ringRaf = 0;
+    ring.style.transform = 'translate(-100px,-100px) translate(-50%,-50%)';
 
     function onMove(e){
       tx = e.clientX; ty = e.clientY;
+      if(!ringRaf) ringRaf = requestAnimationFrame(loop);
       dot.style.transform = 'translate(' + tx + 'px,' + ty + 'px) translate(-50%,-50%)';
       if(!shown){
         shown = true;
@@ -50,13 +52,20 @@
       if(shown){ dot.classList.add('is-visible'); ring.classList.add('is-visible'); }
     });
 
+    /* O anel persegue o ponteiro com suavização; quando chega (menos de
+       0,05 px de distância) o laço para e só volta a rodar num novo
+       movimento. Antes ele rodava em todo quadro, mesmo com o mouse parado. */
     function loop(){
-      rx += (tx - rx) * 0.18;
-      ry += (ty - ry) * 0.18;
+      var dx = tx - rx, dy = ty - ry;
+      if(Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05){
+        rx = tx; ry = ty; ringRaf = 0;
+      }else{
+        rx += dx * 0.18;
+        ry += dy * 0.18;
+        ringRaf = requestAnimationFrame(loop);
+      }
       ring.style.transform = 'translate(' + rx + 'px,' + ry + 'px) translate(-50%,-50%)';
-      requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
 
     var hoverSelector = 'a, button, .btn, .produto-card, .product-tile, .category-empty, input, textarea, .nav-toggle, .field';
     document.addEventListener('mouseover', function(e){
