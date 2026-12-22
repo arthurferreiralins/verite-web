@@ -1,8 +1,9 @@
 /* =====================================================================
    VERIX IA: conversa com o mascote (estilo mensageiro).
-   - roda TODO no navegador: sem servidor, sem IA paga, sem limite de mensagens
+   - roda no navegador: sem servidor, sem IA paga, sem limite de mensagens
    - memória (nome, perfil e conversa) só no localStorage deste aparelho
-   - só afirma o que o site já publica: sem preço, prazo ou data
+   - sobre a loja, só afirma o que o site já publica: sem preço, prazo ou data
+   - perguntas gerais vão para a Wikipédia (só o assunto); imagens são montagens locais
    - todo texto entra por textContent (nada de HTML vindo do visitante)
    ===================================================================== */
 (function () {
@@ -75,9 +76,167 @@
   ];
 
   function r(texto, chips, links) { return { texto: texto, chips: chips || [], links: links || [] }; }
-  var MENU = ['Descobrir meu perfil', 'Ajuda com presente', 'Os perfumes', 'Entrega e troca', 'Dicas de perfume', 'Falar com a equipe'];
+  var MENU = ['Descobrir meu perfil', 'Ajuda com presente', 'Os perfumes', 'Entrega e troca', 'Dicas de perfume', 'Criar imagem', 'Falar com a equipe'];
   function link(rotulo, href) { return { rotulo: rotulo, href: href }; }
   function zapLink(msg) { return link('Abrir no WhatsApp', 'https://wa.me/' + ZAP + '?text=' + encodeURIComponent(msg)); }
+
+  /* ---------- imagens: montagem desenhada no próprio aparelho, 3 por dia ---------- */
+  var LIMITE_IMG = 3, CHAVE_IMG = 'verite_verix_img';
+  var CENAS = {
+    'Praia': { chaves: ['praia', 'mar', 'verao'], cores: ['#6ec6ff', '#bfe9ff', '#e8cf9a'] },
+    'Noite estrelada': { chaves: ['noite', 'estrela', 'lua'], cores: ['#050818', '#141d45', '#2b2350'] },
+    'Flores': { chaves: ['flor', 'jardim', 'rosa'], cores: ['#3b1530', '#8a3a63', '#e7a6b8'] },
+    'Floresta': { chaves: ['floresta', 'mata', 'arvore', 'natureza'], cores: ['#07180f', '#14402a', '#3f6b3a'] },
+    'Pôr do sol': { chaves: ['por do sol', 'sol', 'tarde'], cores: ['#2b1650', '#d9566b', '#ffb45e'] },
+    'Espaço': { chaves: ['espaco', 'planeta', 'galaxia', 'universo'], cores: ['#000004', '#1a0b33', '#06203a'] },
+    'Ouro': { chaves: ['ouro', 'dourad', 'luxo', 'preto'], cores: ['#050505', '#14110a', '#4a3815'] }
+  };
+  var ITENS = {
+    'feminino': { chaves: ['feminino'], arq: 'frasco-feminino.webp', nome: 'Verité Feminino' },
+    'masculino': { chaves: ['masculino'], arq: 'frasco-verite-hero.webp', nome: 'Verité Masculino' },
+    'dorea': { chaves: ['dorea'], arq: 'frasco-dorea.webp', nome: 'Verité Doréa' },
+    'kit': { chaves: ['kit'], arq: 'frasco-kits.webp', nome: 'Kit Verité' },
+    'verix': { chaves: ['verix', 'pantera', 'voce', 'mascote'], arq: 'verix-ia-foto.webp', nome: 'Vérix', redondo: true }
+  };
+  function hoje() { var d = new Date(); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+  function usadas() {
+    try { var u = JSON.parse(win.localStorage.getItem(CHAVE_IMG) || 'null'); return u && u.dia === hoje() ? u.n : 0; }
+    catch (e) { return 0; }
+  }
+  function achar(t, grupo) { for (var k in grupo) if (tem(t, grupo[k].chaves)) return k; return ''; }
+  function criarImagem(cena, item) {
+    var n = usadas();
+    if (n >= LIMITE_IMG) return r('Você já usou as ' + LIMITE_IMG + ' imagens de hoje. Amanhã tem mais! ✦', ['Menu']);
+    try { win.localStorage.setItem(CHAVE_IMG, JSON.stringify({ dia: hoje(), n: n + 1 })); } catch (e) { }
+    var resta = LIMITE_IMG - n - 1;
+    var resp = r('Aqui está: ' + ITENS[item].nome + ', cenário ' + cena + '.\nRestam ' + resta + ' de ' + LIMITE_IMG + ' hoje.', ['Criar imagem', 'Menu']);
+    resp.img = { cena: cena, item: item, semente: Date.now() % 100000 };
+    return resp;
+  }
+  function pedirImagem(t) {
+    if (usadas() >= LIMITE_IMG) return r('Você já usou as ' + LIMITE_IMG + ' imagens de hoje. Amanhã tem mais! ✦', ['Menu']);
+    var cena = achar(t, CENAS), item = achar(t, ITENS);
+    if (cena) return criarImagem(cena, item || 'verix');
+    fluxo = { tipo: 'imagem', item: item || 'verix' };
+    return r('Eu faço montagens com os perfumes da Verité ou comigo, o Vérix. Escolha o cenário:', Object.keys(CENAS));
+  }
+  function desenhar(spec, tela) {
+    var c = CENAS[spec.cena], it = ITENS[spec.item];
+    if (!c || !it) return;
+    var W = 720, H = 900, g = tela.getContext('2d'), s = spec.semente || 1;
+    tela.width = W; tela.height = H;
+    function acaso() { s = (s * 9301 + 49297) % 233280; return s / 233280; }
+    function bola(x, y, raio, cor) { g.fillStyle = cor; g.beginPath(); g.arc(x, y, raio, 0, 7); g.fill(); }
+    var f = g.createLinearGradient(0, 0, 0, H);
+    c.cores.forEach(function (cor, i) { f.addColorStop(i / (c.cores.length - 1), cor); });
+    g.fillStyle = f; g.fillRect(0, 0, W, H);
+    var i;
+    if (spec.cena === 'Praia') {
+      bola(590, 130, 70, '#fff2a8'); g.fillStyle = '#1f86b8'; g.fillRect(0, 500, W, 170);
+      g.fillStyle = '#e8cf9a'; g.fillRect(0, 660, W, 240);
+      g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 4;
+      for (i = 0; i < 22; i++) { var ox = acaso() * W, oy = 520 + acaso() * 130; g.beginPath(); g.arc(ox, oy, 22, 3.6, 5.8); g.stroke(); }
+    } else if (spec.cena === 'Flores') {
+      for (i = 0; i < 46; i++) {
+        var fx = acaso() * W, fy = acaso() * H, fr = 9 + acaso() * 18, cor = ['#ffd1dc', '#ff8fab', '#fff3f6', '#f7b267'][i % 4];
+        for (var k = 0; k < 5; k++) bola(fx + Math.cos(k * 1.256) * fr, fy + Math.sin(k * 1.256) * fr, fr * .75, cor);
+        bola(fx, fy, fr * .5, '#ffd34d');
+      }
+    } else if (spec.cena === 'Floresta') {
+      for (i = 0; i < 26; i++) {
+        var ax = acaso() * W, ab = 560 + i * 13, ah = 160 + acaso() * 200;
+        g.fillStyle = i % 2 ? '#0d2b1c' : '#163d27';
+        g.beginPath(); g.moveTo(ax, ab - ah); g.lineTo(ax + ah * .3, ab); g.lineTo(ax - ah * .3, ab); g.fill();
+      }
+    } else if (spec.cena === 'Pôr do sol') {
+      bola(360, 560, 190, '#ffd27a'); g.fillStyle = '#2a1233'; g.fillRect(0, 660, W, 240);
+    } else {
+      for (i = 0; i < 160; i++) bola(acaso() * W, acaso() * H, .6 + acaso() * 2.4, spec.cena === 'Ouro' ? '#d9bd85' : '#fff');
+      if (spec.cena === 'Noite estrelada') { bola(585, 135, 62, '#f5efd0'); bola(560, 118, 56, '#0d1433'); }
+      if (spec.cena === 'Espaço') { bola(130, 170, 74, '#c8643c'); bola(610, 300, 34, '#5aa9c9'); }
+    }
+    function legenda() {
+      g.textAlign = 'center'; g.fillStyle = 'rgba(8,8,9,.72)'; g.fillRect(0, H - 92, W, 92);
+      g.fillStyle = '#f1e3bf'; g.font = '38px "Cormorant Garamond", Georgia, serif';
+      g.fillText(it.nome, W / 2, H - 48);
+      g.font = '17px Jost, sans-serif'; g.fillText('montagem feita pelo Verix IA', W / 2, H - 18);
+    }
+    legenda();
+    var foto = new Image();
+    foto.onload = function () {
+      var max = it.redondo ? 420 : 560, esc = Math.min(max / foto.width, max / foto.height);
+      if (it.redondo) esc = max / foto.width;
+      var w = foto.width * esc, h = foto.height * esc, x = (W - w) / 2, y = H - 140 - h;
+      g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 40; g.shadowOffsetY = 18;
+      if (it.redondo) {
+        bola(W / 2, y + h / 2, w / 2 + 8, '#d9bd85'); g.shadowColor = 'transparent';
+        g.beginPath(); g.arc(W / 2, y + h / 2, w / 2, 0, 7); g.clip();
+      }
+      g.drawImage(foto, x, y, w, h); g.restore();
+    };
+    foto.src = BASE + 'img/' + it.arq;
+  }
+
+  /* ---------- contas, data e pesquisa ---------- */
+  function conta(bruto) {
+    var e = bruto.toLowerCase().replace(/^\s*(quanto (é|e|da|dá)|calcula|calcule)\s*/, '').replace(/[?=]+\s*$/, '')
+      .replace(/vezes|x/g, '*').replace(/dividido por|÷/g, '/').replace(/mais/g, '+').replace(/menos/g, '-').replace(/,/g, '.').trim();
+    if (e.length > 40 || !/^[\d\s+\-*\/().]+$/.test(e) || !/\d\s*[+\-*\/]\s*[\d(]/.test(e) || /\*\*|\/\//.test(e)) return null;
+    try {
+      var v = Function('"use strict";return (' + e + ')')();
+      if (!isFinite(v)) return r('Essa conta não tem resultado (não dá para dividir por zero).', ['Menu']);
+      return r('Dá ' + String(Math.round(v * 1e6) / 1e6).replace('.', ',') + '. 🧮', ['Menu']);
+    } catch (err) { return null; }
+  }
+  var IMPROPRIO = /\b(sex|porn|nud|pelad|erotic|prostitu|estupr|suicid|se matar|me matar|automutil|drog|cocain|maconha|bomba|arma de fogo|assassin|tortur|palavrao|mort[oa]s\b|cadaver|massacr|genital|penis|vagina)/;
+  var CAPITAIS = { brasil: 'Brasília', franca: 'Paris', portugal: 'Lisboa', espanha: 'Madri', italia: 'Roma', alemanha: 'Berlim', inglaterra: 'Londres', 'reino unido': 'Londres', 'estados unidos': 'Washington', argentina: 'Buenos Aires', chile: 'Santiago', uruguai: 'Montevidéu', paraguai: 'Assunção', peru: 'Lima', colombia: 'Bogotá', mexico: 'Cidade do México', canada: 'Ottawa', japao: 'Tóquio', china: 'Pequim', russia: 'Moscou', egito: 'Cairo', pernambuco: 'Recife', paraiba: 'João Pessoa', alagoas: 'Maceió', ceara: 'Fortaleza', bahia: 'Salvador' };
+  var SOLTAS = ' o a os as um uma de da do das dos e em no na que foi e funciona funcionam existe existem surgiu surgem descoberto descoberta inventado criado significa ';
+  function palavras(x) {
+    return norm(x).split(' ').filter(function (w) { return w && SOLTAS.indexOf(' ' + w + ' ') < 0; });
+  }
+  /* só aceita o artigo cujo título tem a ver com a pergunta */
+  function combina(titulo, termo) {
+    var a = palavras(titulo.replace(/\(.*?\)/g, '')), b = palavras(termo);
+    if (!a.length || !b.length) return false;
+    var tituloNaPergunta = a.every(function (w) { return b.indexOf(w) >= 0; }) && a.length * 2 >= b.length;
+    var perguntaNoTitulo = b.every(function (w) { return a.indexOf(w) >= 0; }) && a.length <= b.length + 1;
+    return tituloNaPergunta || perguntaNoTitulo;
+  }
+  function pesquisa(bruto) {
+    var t = norm(bruto);
+    if (/(me matar|se matar|suicid|automutil|me cortar|quero morrer)/.test(t)) return r('Sinto muito que você esteja assim. Fale agora com um adulto de confiança. No Brasil, o CVV atende de graça no telefone 188, a qualquer hora. Em perigo imediato, ligue 192.', ['Menu']);
+    if (IMPROPRIO.test(t)) return r('Sobre esse assunto eu não falo. Posso ajudar com outra coisa?', ['Menu']);
+    if (/^ (por que|porque|pq) /.test(t)) return r('Perguntas com “por que” eu ainda não sei explicar. Pergunte assim: “o que é …” ou “quem foi …”.', ['Menu']);
+    var termo = bruto.replace(/^\s*(me )?(pesquis\w*( sobre)?|fala sobre|fale sobre|explica(r)?|o que (é|e|são|sao|foi|significa)|quem (é|e|foi)|onde (fica|é|e)|qual (é |e )?|como |quando |por ?que )\s*/i, '')
+      .replace(/^(o|a|os|as|um|uma)\s+/i, '').replace(/[?!.]+$/, '').trim().slice(0, 120);
+    var cap = /capital (?:da |do |de )?(.+)$/.exec(norm(termo).trim());
+    if (cap && CAPITAIS[cap[1]]) return r('A capital é ' + CAPITAIS[cap[1]] + '.', ['Menu']);
+    termo = termo.split(/\s+/).filter(function (w) { return SOLTAS.indexOf(' ' + norm(w).trim() + ' ') < 0; }).join(' ') || termo;
+    if (termo.length < 2 || /@|\d{6,}/.test(termo)) return null;
+    var resp = r('', []);
+    resp.busca = termo;
+    return resp;
+  }
+  function buscar(termo, pronto) {
+    var falhou = r('Não achei uma resposta para isso. Tente com outras palavras.', ['Menu'], [zapLink('Olá! Tenho uma dúvida: ' + termo)]);
+    if (!win.fetch) return pronto(falhou);
+    var acabou = false;
+    function fim(x) { if (!acabou) { acabou = true; clearTimeout(prazo); pronto(x); } }
+    var prazo = setTimeout(function () { fim(falhou); }, 8000);
+    win.fetch('https://pt.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=8&exlimit=8&prop=extracts&exintro=1&explaintext=1&exsentences=3&gsrsearch=' + encodeURIComponent(termo), { referrerPolicy: 'no-referrer', credentials: 'omit' })
+      .then(function (x) { return x.json(); })
+      .then(function (d) {
+        var pags = d && d.query && d.query.pages, p = pags && Object.keys(pags).map(function (k) { return pags[k]; })
+          .sort(function (x, y) { return x.index - y.index; })
+          .filter(function (x) { return x.extract && combina(x.title, termo); })[0];
+        if (!p || !p.extract) return fim(falhou);
+        if (IMPROPRIO.test(norm(p.title + ' ' + p.extract))) return fim(r('Esse resultado não é um assunto para o chat da loja.', ['Menu']));
+        var txt = p.extract.trim();
+        if (txt.length > 480) txt = txt.slice(0, 480).replace(/\s+\S*$/, '') + '…';
+        fim(r('Pesquisei na Wikipédia e achei “' + p.title + '”:\n' + txt, ['Menu'], [link('Ler mais', 'https://pt.wikipedia.org/?curid=' + p.pageid)]));
+      })
+      .catch(function () { fim(falhou); });
+  }
 
   /* ---------- conversas com passos ---------- */
   var fluxo = null;
@@ -124,6 +283,13 @@
       }
     }
 
+    if (fluxo.tipo === 'imagem') {
+      var cena = achar(t, CENAS);
+      if (!cena) return null;
+      var item = achar(t, ITENS) || fluxo.item; fluxo = null;
+      return criarImagem(cena, item);
+    }
+
     if (fluxo.tipo === 'mensagem') {
       fluxo = null;
       var msg = 'Olá! Vim pelo Verix IA, no site da VERITÉ.' + (mem.nome ? ' Meu nome é ' + mem.nome + '.' : '') + '\n\n' + bruto.slice(0, 600);
@@ -159,6 +325,17 @@
       return r((l.length ? 'Eu lembro disto:\n' + l.join('\n') : 'Ainda não sei nada sobre você.') + '\nTudo fica só neste aparelho. Para apagar, toque em “Apagar” lá em cima.', ['Menu']);
     }
     if (tem(t, ['apagar memoria', 'esquece tudo', 'esqueca tudo', 'limpar conversa'])) { apagar(); return null; }
+
+    if (/ (imagem|imagens|desenho|desenha|desenhe|figura|foto|wallpaper) /.test(t)) return pedirImagem(t);
+    var c = conta(bruto);
+    if (c) return c;
+    if (tem(t, ['que dia e hoje', 'qual a data', 'data de hoje'])) return r('Hoje é ' + new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '.', ['Menu']);
+    if (tem(t, ['que horas'])) return r('Agora são ' + hora(Date.now()) + ' no seu aparelho.', ['Menu']);
+    var geral = /^\s*(quem |o que (é|e|são|sao|foi|significa) |onde fica |me fala sobre |fale sobre |pesquis)/i.test(bruto);
+    if (geral && !tem(t, ['voce', 'vc', 'verite', 'verix', 'perfume', 'clube', 'frete', 'troca', 'entrega', 'pedido', 'familia', 'nota', 'parfum', 'toilette', 'cologne', 'olfativ'])) {
+      var g = pesquisa(bruto);
+      if (g) return g;
+    }
 
     if (tem(t, ['descobrir meu', 'quiz', 'teste de perfil', 'qual perfume combina', 'combina comigo', 'me indica', 'me recomenda', 'recomend', 'indicar', 'escolher'])) return comecarQuiz();
     if (tem(t, ['presente', 'presentear', 'aniversario', 'namorad', 'minha mae', 'meu pai', 'natal'])) {
@@ -204,15 +381,18 @@
     if (tem(t, ['piada', 'me faz rir'])) return r(sorte(['Por que a pantera usa perfume? Para não ser só “mais um bicho no pedaço”. 🐾', 'Meu perfume favorito? O “Miau de Parfum”. Brincadeira, sou uma pantera séria. 😼']), ['Curiosidade', 'Menu']);
     if (tem(t, ['os perfumes', 'perfumes', 'catalogo', 'colecao', 'dorea', 'feminino', 'masculino', 'kit', 'frasco', 'produtos'])) return r(FRASCOS, ['Ajuda com presente', 'Descobrir meu perfil'], [link('Ver os perfumes', '/produtos.html')]);
     if (tem(t, ['instagram', 'insta', 'rede social'])) return r('Nosso Instagram é @verite.perfumes.', ['Menu'], [link('Abrir Instagram', 'https://www.instagram.com/verite.perfumes/')]);
-    if (tem(t, ['privacidade', 'meus dados', 'lgpd'])) return r('Esta conversa fica só no seu aparelho: eu não envio o que você escreve para nenhum servidor. Você pode apagar quando quiser.', ['Menu'], [link('Política de Privacidade', '/privacidade.html')]);
+    if (tem(t, ['privacidade', 'meus dados', 'lgpd'])) return r('A conversa fica guardada só no seu aparelho. Em perguntas gerais, o assunto é enviado à Wikipédia para pesquisar. Você pode apagar quando quiser.', ['Menu'], [link('Política de Privacidade', '/privacidade.html')]);
     if (tem(t, ['mestres', 'poster', 'cofre', 'passaporte'])) return r('Em Mestres do Perfume tem experimentos, o Passaporte do Nariz e o Cofre do Colecionador.', ['Menu'], [link('Conhecer os Mestres', '/mestres')]);
     if (tem(t, ['verite', 'a marca', 'quem somos', 'empresa'])) return r('A VERITÉ é uma casa de perfumaria: um perfume é mais do que um aroma, é uma forma de expressar quem você é.', ['Os perfumes', 'Menu'], [link('Sobre a Verité', '/sobre.html')]);
     if (tem(t, ['quem e voce', 'quem e vc', 'voce e um robo', 'vc e um robo', 'voce e uma ia', 'vc e uma ia', 'e humano'])) return r('Sou o Vérix, o mascote da Verité. Aqui sou um assistente automático, não uma pessoa. Para falar com gente de verdade, chame a equipe.', ['Falar com a equipe', 'Menu']);
-    if (tem(t, ['o que voce faz', 'o que vc faz', 'ajuda', 'menu', 'opcoes'])) return r('Eu posso:\n• descobrir seu perfil de perfume\n• ajudar com presente\n• explicar famílias, notas e cuidados\n• tirar dúvidas de pedido, entrega e troca\n• ver seu carrinho e favoritos\n• lembrar seu nome e seu gosto\n• montar a mensagem para a equipe\n• contar curiosidades', MENU);
+    if (tem(t, ['o que voce faz', 'o que vc faz', 'ajuda', 'menu', 'opcoes'])) return r('Eu posso:\n• descobrir seu perfil de perfume\n• ajudar com presente\n• explicar famílias, notas e cuidados\n• tirar dúvidas de pedido, entrega e troca\n• ver seu carrinho e favoritos\n• lembrar seu nome e seu gosto\n• montar a mensagem para a equipe\n• contar curiosidades\n• criar 3 imagens por dia\n• fazer contas\n• pesquisar outros assuntos na Wikipédia', MENU);
     if (tem(t, ['obrigad', 'valeu', 'brigad'])) return r('De nada' + nomeVirgula() + '! Estou por aqui. ✦', ['Menu']);
     if (tem(t, ['tchau', 'ate mais', 'ate logo', 'falou'])) return r('Até logo' + nomeVirgula() + '! Volte sempre. 🐾');
     if (tem(t, ['tudo bem', 'tudo bom', 'como vai', 'como voce esta'])) return r('Tudo ótimo! E você' + nomeVirgula() + '? Em que posso ajudar?', MENU);
     if (exato(t, ['oi', 'ola', 'eai', 'opa', 'hey']) || tem(t, ['bom dia', 'boa tarde', 'boa noite', 'oii', 'olaa'])) return r('Oi' + nomeVirgula() + '! Em que posso ajudar?', MENU);
+
+    var outra = pesquisa(bruto);
+    if (outra) return outra;
 
     return r('Essa eu ainda não sei responder. Posso mandar sua pergunta para a equipe?', ['Menu', 'Os perfumes'], [zapLink('Olá! Vim pelo Verix IA e tenho uma dúvida: ' + bruto.slice(0, 300))]);
   }
@@ -237,10 +417,22 @@
     var d = new Date(ms);
     return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
   }
-  function hrefSeguro(h) { return /^(https:\/\/(wa\.me|www\.instagram\.com)\/|\/(?!\/))/.test(String(h)); }
+  function hrefSeguro(h) { return /^(https:\/\/(wa\.me|www\.instagram\.com|pt\.wikipedia\.org)\/|\/(?!\/))/.test(String(h)); }
   function bolha(msg) {
     var b = el('div', 'vxia-msg ' + (msg.eu ? 'eu' : 'ele'), corpo);
     el('p', '', b, msg.texto);
+    if (msg.img && CENAS[msg.img.cena] && ITENS[msg.img.item]) {
+      var tela = el('canvas', 'vxia-img', b);
+      tela.setAttribute('role', 'img');
+      tela.setAttribute('aria-label', ITENS[msg.img.item].nome + ', cenário ' + msg.img.cena);
+      desenhar(msg.img, tela);
+      var baixar = el('button', 'vxia-link vxia-baixar', b, 'Salvar imagem');
+      baixar.type = 'button';
+      baixar.addEventListener('click', function () {
+        var a = doc.createElement('a'); a.download = 'verix-ia.png'; a.href = tela.toDataURL('image/png');
+        doc.body.appendChild(a); a.click(); a.remove();
+      });
+    }
     (msg.links || []).forEach(function (l) {
       if (!l || !hrefSeguro(l.href)) return;
       var a = el('a', 'vxia-link', b, l.rotulo);
@@ -272,7 +464,7 @@
     digitando.hidden = false; corpo.scrollTop = corpo.scrollHeight;
     setTimeout(function () {
       if (minha === fila) digitando.hidden = true;
-      registrar({ eu: false, texto: resp.texto, links: resp.links });
+      registrar({ eu: false, texto: resp.texto, links: resp.links, img: resp.img });
       if (minha === fila) chips(resp.chips);
     }, Math.min(350 + resp.texto.length * 4, 1100));
   }
@@ -289,7 +481,11 @@
     registrar({ eu: true, texto: texto });
     var resp = pensar(texto);
     salvar();
-    if (resp) responder(resp);
+    if (!resp) return;
+    if (!resp.busca) return responder(resp);
+    var minha = ++fila;
+    digitando.hidden = false; corpo.scrollTop = corpo.scrollHeight;
+    buscar(resp.busca, function (achado) { if (minha === fila) responder(achado); });
   }
   function saudar() {
     var texto = mem.nome
@@ -325,7 +521,10 @@
   }
   function fechar() {
     painel.hidden = true;
-    doc.documentElement.classList.remove('vxia-aberto');
+    doc.documentElement.classList.remove('vxia-aberto', 'vxia-tudo');
+    painel.classList.remove('cheia');
+    var tc = painel.querySelector('.vxia-cheia');
+    tc.setAttribute('aria-pressed', 'false'); tc.setAttribute('aria-label', 'Tela cheia');
     botao.setAttribute('aria-expanded', 'false');
   }
 
@@ -357,10 +556,22 @@
     var topo = el('div', 'vxia-topo', painel);
     foto('', topo);
     var quem = el('div', 'vxia-quem', topo);
-    el('strong', '', quem, 'Verix IA');
+    var nome = el('strong', '', quem, 'Verix IA');
+    var selo = el('i', 'vxia-selo', nome, '✓');
+    selo.title = 'Assistente oficial da Verité';
+    selo.setAttribute('role', 'img'); selo.setAttribute('aria-label', 'certificado: assistente oficial da Verité');
     el('span', '', quem, 'assistente automático · online');
     var lixo = el('button', 'vxia-acao', topo, 'Apagar');
     lixo.type = 'button'; lixo.setAttribute('aria-label', 'Apagar conversa e memória');
+    var cheia = el('button', 'vxia-acao vxia-cheia', topo, '⛶');
+    cheia.type = 'button'; cheia.setAttribute('aria-label', 'Tela cheia'); cheia.setAttribute('aria-pressed', 'false');
+    cheia.addEventListener('click', function () {
+      var ligada = painel.classList.toggle('cheia');
+      cheia.setAttribute('aria-pressed', String(ligada));
+      cheia.setAttribute('aria-label', ligada ? 'Sair da tela cheia' : 'Tela cheia');
+      doc.documentElement.classList.toggle('vxia-tudo', ligada);
+      corpo.scrollTop = corpo.scrollHeight;
+    });
     var x = el('button', 'vxia-acao vxia-x', topo, '×');
     x.type = 'button'; x.setAttribute('aria-label', 'Fechar conversa');
 
